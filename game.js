@@ -17,14 +17,14 @@ let keys = {}, lastTime = 0, started = false, paused = false, activeNpc = null, 
 let animationFrameId = null, lastHudUpdate = 0, lastFrameAt = 0;
 let waypoint = null, toastTimer = 0, world = [], npcs = [];
 let save = {name:'قهرمان',xp:0,coins:0,level:1,progress:{},sideDone:[],sound:false,quality:'medium'};
-const VS = 'attribute vec3 aPos; attribute vec3 aNormal; uniform mat4 uModel; uniform mat4 uView; uniform mat4 uProj; varying vec3 vNormal; varying vec3 vPos; void main(){ vec4 p=uModel*vec4(aPos,1.0); vPos=p.xyz; vNormal=normalize(mat3(uModel)*aNormal); gl_Position=uProj*uView*p; }';
-const FS = 'precision mediump float; uniform vec3 uColor; uniform vec3 uLight; varying vec3 vNormal; varying vec3 vPos; void main(){ float d=max(dot(normalize(vNormal),normalize(uLight)),0.0); float shade=0.48+0.58*d; float haze=smoothstep(115.0,210.0,length(vPos)); vec3 sky=vec3(0.55,0.70,0.72); gl_FragColor=vec4(mix(uColor*shade,sky,haze),1.0); }';
+const VS = 'attribute vec3 aPos; attribute vec3 aNormal; attribute vec3 aColor; uniform mat4 uModel; uniform mat4 uView; uniform mat4 uProj; uniform vec3 uColor; varying vec3 vNormal; varying vec3 vPos; varying vec3 vColor; void main(){ vec4 p=uModel*vec4(aPos,1.0); vPos=p.xyz; vNormal=normalize(mat3(uModel)*aNormal); vColor=aColor*uColor; gl_Position=uProj*uView*p; }';
+const FS = 'precision mediump float; uniform vec3 uLight; varying vec3 vNormal; varying vec3 vPos; varying vec3 vColor; void main(){ float d=max(dot(normalize(vNormal),normalize(uLight)),0.0); float shade=0.48+0.58*d; float haze=smoothstep(115.0,210.0,length(vPos)); vec3 sky=vec3(0.55,0.70,0.72); gl_FragColor=vec4(mix(vColor*shade,sky,haze),1.0); }';
 function shader(type, source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
 const program=gl.createProgram();
 gl.attachShader(program,shader(gl.VERTEX_SHADER,VS));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,FS));gl.linkProgram(program);
 if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
 gl.useProgram(program);
-const aPos=gl.getAttribLocation(program,'aPos'), aNormal=gl.getAttribLocation(program,'aNormal');
+const aPos=gl.getAttribLocation(program,'aPos'), aNormal=gl.getAttribLocation(program,'aNormal'), aColor=gl.getAttribLocation(program,'aColor');
 const uModel=gl.getUniformLocation(program,'uModel'), uView=gl.getUniformLocation(program,'uView'), uProj=gl.getUniformLocation(program,'uProj'), uColor=gl.getUniformLocation(program,'uColor'), uLight=gl.getUniformLocation(program,'uLight');
 function makeCube(){
  const faces=[
@@ -37,11 +37,17 @@ function makeCube(){
  ];
  let p=[],n=[];
  faces.forEach(f=>{[0,1,2,0,2,3].forEach(i=>{p.push(...f[i]);n.push(...f[4]);});});
- const pb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(p),gl.STATIC_DRAW);
- const nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(n),gl.STATIC_DRAW);
- return {pb,nb,count:36};
+ const positions=new Float32Array(p),normals=new Float32Array(n);
+ const pb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,positions,gl.STATIC_DRAW);
+ const nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,normals,gl.STATIC_DRAW);
+ return {pb,nb,count:36,positions,normals};
 }
 const cube=makeCube();
+const modelMatrix=new Float32Array(16);
+const identityMatrix=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+const whiteColor=new Float32Array([1,1,1]);
+const colorCache=new Map();
+let staticWorldBuffers=null;
 gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
 gl.clearColor(.55,.70,.75,1);
 function perspective(fovy,aspect,near,far){
@@ -57,17 +63,40 @@ function lookAt(eye,target){
 }
 function model(x,y,z,sx,sy,sz,ry){
  const c=Math.cos(ry||0),s=Math.sin(ry||0);
- return new Float32Array([c*sx,0,-s*sx,0,0,sy,0,0,s*sz,0,c*sz,0,x,y,z,1]);
+ modelMatrix.set([c*sx,0,-s*sx,0,0,sy,0,0,s*sz,0,c*sz,0,x,y,z,1]);
+ return modelMatrix;
 }
 function color(hex){
- const h=hex.replace('#','');
- return [parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255];
+ const key=String(hex||'').toLowerCase();
+ if(colorCache.has(key))return colorCache.get(key);
+ const h=key.replace('#','');
+ const value=[parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255];
+ colorCache.set(key,value);return value;
+}
+function bindCubeAttributes(){
+ gl.bindBuffer(gl.ARRAY_BUFFER,cube.pb);gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,0,0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,cube.nb);gl.enableVertexAttribArray(aNormal);gl.vertexAttribPointer(aNormal,3,gl.FLOAT,false,0,0);
+ gl.disableVertexAttribArray(aColor);gl.vertexAttrib3f(aColor,1,1,1);
+}
+function buildStaticWorld(){
+ const geometry=window.AlgebraRenderGeometry.buildStaticGeometry(world,cube.positions,cube.normals);
+ const position=gl.createBuffer(),normal=gl.createBuffer(),colorBuffer=gl.createBuffer();
+ gl.bindBuffer(gl.ARRAY_BUFFER,position);gl.bufferData(gl.ARRAY_BUFFER,geometry.positions,gl.STATIC_DRAW);
+ gl.bindBuffer(gl.ARRAY_BUFFER,normal);gl.bufferData(gl.ARRAY_BUFFER,geometry.normals,gl.STATIC_DRAW);
+ gl.bindBuffer(gl.ARRAY_BUFFER,colorBuffer);gl.bufferData(gl.ARRAY_BUFFER,geometry.colors,gl.STATIC_DRAW);
+ staticWorldBuffers={position,normal,color:colorBuffer,vertexCount:geometry.vertexCount};
+}
+function drawStaticWorld(){
+ if(!staticWorldBuffers||!staticWorldBuffers.vertexCount)return;
+ gl.uniformMatrix4fv(uModel,false,identityMatrix);gl.uniform3fv(uColor,whiteColor);
+ gl.bindBuffer(gl.ARRAY_BUFFER,staticWorldBuffers.position);gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,0,0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,staticWorldBuffers.normal);gl.enableVertexAttribArray(aNormal);gl.vertexAttribPointer(aNormal,3,gl.FLOAT,false,0,0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,staticWorldBuffers.color);gl.enableVertexAttribArray(aColor);gl.vertexAttribPointer(aColor,3,gl.FLOAT,false,0,0);
+ gl.drawArrays(gl.TRIANGLES,0,staticWorldBuffers.vertexCount);
 }
 function box(x,y,z,sx,sy,sz,c,rot){
  gl.uniformMatrix4fv(uModel,false,model(x,y,z,sx,sy,sz,rot||0));
  gl.uniform3fv(uColor,color(c));
- gl.bindBuffer(gl.ARRAY_BUFFER,cube.pb);gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,0,0);
- gl.bindBuffer(gl.ARRAY_BUFFER,cube.nb);gl.enableVertexAttribArray(aNormal);gl.vertexAttribPointer(aNormal,3,gl.FLOAT,false,0,0);
  gl.drawArrays(gl.TRIANGLES,0,cube.count);
 }
 function add(x,y,z,sx,sy,sz,c,rot){world.push({x,y,z,sx,sy,sz,c,rot:rot||0});}
@@ -169,13 +198,12 @@ function resize(){
 }
 function render(){
  if(!gl)return;
- resize();
  const aspect=canvas.width/Math.max(1,canvas.height),fx=Math.sin(cameraYaw),fz=Math.cos(cameraYaw);
  const eye=[player.x+fx*cameraDistance*Math.cos(cameraPitch),5+cameraDistance*Math.sin(cameraPitch),player.z+fz*cameraDistance*Math.cos(cameraPitch)];
  const view=lookAt(eye,[player.x,1.0,player.z]),proj=perspective(Math.PI/3,aspect,.1,260);
- gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
  gl.uniformMatrix4fv(uView,false,view);gl.uniformMatrix4fv(uProj,false,proj);gl.uniform3fv(uLight,[-.4,.9,.35]);
- world.forEach(o=>box(o.x,o.y,o.z,o.sx,o.sy,o.sz,o.c,o.rot));
+ drawStaticWorld();bindCubeAttributes();
  drawDynamic();
  if(window.AlgebraWorldScene&&typeof window.AlgebraWorldScene.draw==='function')window.AlgebraWorldScene.draw({box,player,save});
  npcs.forEach(n=>{drawPerson(n.x,n.z,n.color,performance.now()*.002+n.x,false);box(n.x,3.2,n.z,.7,.13,.7,n.color);});
@@ -309,7 +337,7 @@ function frameLoop(t){
  animationFrameId=requestAnimationFrame(frameLoop);
 }
 function init(){
- try{buildWorld();addNpcs();loadSave();resize();setTimeout(()=>{ $('#loadBar').style.width='100%';$('#loadText').textContent='شهر آماده است';setTimeout(()=>{$('#loading').classList.add('hidden');$('#startScreen').classList.remove('hidden');if(localStorage.getItem('algebraAdventureSaveV2'))$('#continueGame').classList.remove('hidden');else $('#continueGame').classList.add('hidden');},250);},250);}
+ try{buildWorld();buildStaticWorld();addNpcs();loadSave();resize();setTimeout(()=>{ $('#loadBar').style.width='100%';$('#loadText').textContent='شهر آماده است';setTimeout(()=>{$('#loading').classList.add('hidden');$('#startScreen').classList.remove('hidden');if(localStorage.getItem('algebraAdventureSaveV2'))$('#continueGame').classList.remove('hidden');else $('#continueGame').classList.add('hidden');},250);},250);}
  catch(e){console.error(e);$('#loadText').textContent='خطا در راه‌اندازی: '+e.message;}
 }
 $('#newGame').addEventListener('click',()=>beginGame(true));
