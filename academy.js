@@ -8,6 +8,43 @@
   const $ = selector => document.querySelector(selector);
   const toFa = value => String(value).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 
+  // Keep Persian prose RTL while isolating algebraic expressions in LTR direction.
+  function escapeHtml(value) {
+    const map = {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"};
+    return String(value ?? "").replace(/[&<>"']/g, ch => map[ch]);
+  }
+
+  const mathPatterns = [
+    /(?<![\p{L}\p{N}_])(?:[A-Za-zπθ][A-Za-z0-9πθ²³_]*|[0-9۰-۹٠-٩]+[A-Za-zπθ]?|[0-9۰-۹٠-٩]+|\([^()\n]*\))(?:\([^()\n]*\))?(?:\s*[=<>≤≥+\-−×*/÷^]\s*[+\-−]?(?:[A-Za-zπθ][A-Za-z0-9πθ²³_]*|[0-9۰-۹٠-٩]+[A-Za-zπθ]?|[0-9۰-۹٠-٩]+|\([^()\n]*\))(?:\([^()\n]*\))?)+(?![\p{L}\p{N}_])/gu,
+    /(?<![\p{L}\p{N}_])(?:[A-Za-zπθ][A-Za-z0-9πθ²³_]*|[0-9۰-۹٠-٩]+[A-Za-zπθ]?)\s*\([^()\n]*[=+\-−×*/÷^][^()\n]*\)(?![\p{L}\p{N}_])/gu,
+    /(?<![\p{L}\p{N}_])(?:[0-9۰-۹٠-٩]+[A-Za-zπθ]+|[A-Za-z]+[πθ]|[A-Za-z][A-Za-z0-9_]*\([^()\n]*\))(?![\p{L}\p{N}_])/gu,
+    /(?<![\p{L}\p{N}_])(?:sin|cos|tan)θ\s*=\s*[\p{L}]+\s*\/\s*[\p{L}]+(?![\p{L}\p{N}_])/gu
+  ];
+
+  function formatMathText(value) {
+    const source = String(value ?? "");
+    const matches = [];
+    mathPatterns.forEach(pattern => {
+      pattern.lastIndex = 0;
+      for (const match of source.matchAll(pattern)) {
+        matches.push({start:match.index, end:match.index + match[0].length, text:match[0]});
+      }
+    });
+    matches.sort((a,b) => a.start - b.start || b.end - a.end);
+    let output = "", cursor = 0;
+    for (const match of matches) {
+      if (match.start < cursor) continue;
+      output += escapeHtml(source.slice(cursor, match.start));
+      output += '<bdi class="math-ltr" dir="ltr">' + escapeHtml(match.text) + '</bdi>';
+      cursor = match.end;
+    }
+    return output + escapeHtml(source.slice(cursor));
+  }
+
+  function setMathText(selector, value) {
+    $(selector).innerHTML = formatMathText(value);
+  }
+
   function freshState() {
     return {version:1, completed:{}, attempts:{}, xp:0, review:[], current:"0.1", streak:0, lastSolved:null};
   }
@@ -123,20 +160,20 @@
     $("#lessonNumber").textContent = "مبحث " + toFa(lesson.id);
     $("#lessonTitle").textContent = lesson.title;
     $("#chapterIntro").textContent = lesson.chapterIntro;
-    $("#conceptText").textContent = lesson.concept;
-    $("#ruleText").textContent = lesson.rule;
-    $("#exampleText").textContent = lesson.example;
+    setMathText("#conceptText", lesson.concept);
+    setMathText("#ruleText", lesson.rule);
+    setMathText("#exampleText", lesson.example);
     $("#exampleText").classList.remove("hidden");
     $("#toggleExample").textContent = "پنهان‌کردن مثال";
     $("#missionTitle").textContent = lesson.chapterZone + " · مأموریت " + toFa(lesson.id);
-    $("#missionText").textContent = lesson.mission;
-    $("#questionText").textContent = lesson.question;
+    setMathText("#missionText", lesson.mission);
+    setMathText("#questionText", lesson.question);
     $("#answerInput").value = "";
     $("#answerInput").disabled = false;
     $("#checkAnswer").disabled = false;
     $("#answerFeedback").textContent = "";
     $("#answerFeedback").className = "feedback";
-    $("#hintPanel").textContent = lesson.hint;
+    setMathText("#hintPanel", lesson.hint);
     $("#hintPanel").classList.add("hidden");
     $("#solutionPanel").classList.add("hidden");
 
@@ -161,8 +198,8 @@
     const lesson = byId.get(selectedId);
     if (!lesson) return;
     let html = "<b>راه‌حل تشریحی</b><ol>";
-    lesson.solution.forEach(step => { html += "<li>" + step + "</li>"; });
-    html += "</ol><p class='why'><b>چرا این روش؟</b> " + lesson.why + "</p>";
+    lesson.solution.forEach(step => { html += "<li>" + formatMathText(step) + "</li>"; });
+    html += "</ol><p class='why'><b>چرا این روش؟</b> " + formatMathText(lesson.why) + "</p>";
     $("#solutionPanel").innerHTML = html;
     $("#solutionPanel").classList.remove("hidden");
   }
@@ -232,7 +269,7 @@
     chapters.forEach(ch => {
       html += "<section class='rule-chapter'><h3>" + ch.icon + " " + (ch.label || ("فصل " + toFa(ch.id))) + ": " + ch.title + "</h3>";
       ch.lessons.forEach(ls => {
-        html += "<div class='rule-row' data-rule-lesson='" + ls.id + "'><b>" + toFa(ls.id) + "</b><span><strong>" + ls.title + ":</strong> " + ls.rule + "</span></div>";
+        html += "<div class='rule-row' data-rule-lesson='" + ls.id + "'><b>" + toFa(ls.id) + "</b><span><strong>" + ls.title + ":</strong> " + formatMathText(ls.rule) + "</span></div>";
       });
       html += "</section>";
     });
