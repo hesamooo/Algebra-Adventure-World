@@ -46,6 +46,10 @@ test('render draws the static world as a batch and does not resize every frame',
   const match = source.match(/function render\(\)\s*\{([\s\S]*?)\n\}/);
   assert.ok(match, 'render() function must exist');
   assert.match(match[1], /drawStaticWorld\(\)/);
+  assert.match(match[1], /bindCubeAttributes\(\)/);
   assert.doesNotMatch(match[1], /world\.forEach/);
+  const batch = source.match(/function drawStaticWorld\(\)\s*\{([\s\S]*?)\n\}/);
+  assert.ok(batch, 'drawStaticWorld() must exist');
+  assert.equal((batch[1].match(/gl\.drawArrays\(/g) || []).length, 1, 'static world should use one draw call');
   assert.doesNotMatch(match[1], /resize\(\)/);
 });
