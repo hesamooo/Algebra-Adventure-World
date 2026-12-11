@@ -204,7 +204,7 @@ function talk(npc){
  if(npc.id==='side'){openSideBoard();return;}
  activeNpc=npc;trackedLine=npc.id;save.lastLine=npc.id;
  const q=questLines.find(x=>x.id===npc.id);if(!q)return;
- const p=Math.min(save.progress[q.id]||0,4),s=q.stages[p];
+ const p=save.progress[q.id]||0;if(p>=q.stages.length){openDialog('<div class="success-banner"><b>این مسیر کامل شده است.</b><p>همه پنج مرحله '+q.name+' را با موفقیت انجام داده‌ای.</p><button class="primary" id="completeClose">بازگشت به شهر</button></div>');$('#completeClose').addEventListener('click',()=>$('#dialogShade').classList.add('hidden'));return;}const s=q.stages[p];
  openDialog('<div class="lesson-head"><div class="npc-avatar">'+q.icon+'</div><div><h2>'+q.npc+'</h2><div class="sub">'+q.role+' • '+q.district+'</div></div></div><p class="sub">'+q.desc+'</p><div class="lesson-box"><span class="badge">مرحله '+fa(p+1)+' از ۵ • '+s.skill+'</span><h3>'+s.title+'</h3><p>'+s.story+'</p><div class="equation">'+s.eq+'</div><div class="hint">'+s.hint+'</div><p class="sub">نکته آموزشی: '+s.explain+'</p><div class="answer-row"><input id="answerInput" type="number" step="any" placeholder="مقدار x"><button id="submitAnswer" class="primary">بررسی پاسخ</button></div><div id="answerFeedback"></div></div>');
  $('#submitAnswer').addEventListener('click',checkAnswer);
  $('#answerInput').addEventListener('keydown',e=>{if(e.key==='Enter')checkAnswer();});
