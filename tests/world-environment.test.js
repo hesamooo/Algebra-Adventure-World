@@ -13,6 +13,8 @@ test('world decoration adds twelve radial exploration routes and natural landmar
   });
 
   assert.equal(summary.routeSegments, 84);
+  const continuousPathTiles = additions.filter(item => item[3] === 5.6 && item[5] === 8.2);
+  assert.equal(continuousPathTiles.length, 84, 'each paving tile should bridge the eight-metre route spacing');
   assert.equal(summary.routes, 12);
   assert.ok(summary.lamps >= 24);
   assert.ok(summary.rocks >= 12);
