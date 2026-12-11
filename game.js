@@ -15,7 +15,7 @@ let player = {x:0,z:13,y:0,vy:0,walk:0,yaw:0,isMoving:false,isRunning:false,name
 let cameraYaw = 0, cameraPitch = .34, cameraDistance = 15, dragging = false, pointer = {x:0,y:0};
 let keys = {}, lastTime = 0, started = false, paused = false, activeNpc = null, activeSide = null;
 let animationFrameId = null, lastHudUpdate = 0, lastFrameAt = 0;
-let waypoint = null, toastTimer = 0, world = [], npcs = [];
+let waypoint = null, toastTimer = 0, world = [], npcs = [], buildings = [];
 let save = {name:'قهرمان',xp:0,coins:0,level:1,progress:{},sideDone:[],sound:false,quality:'medium'};
 const VS = 'attribute vec3 aPos; attribute vec3 aNormal; attribute vec3 aColor; uniform mat4 uModel; uniform mat4 uView; uniform mat4 uProj; uniform vec3 uColor; varying vec3 vNormal; varying vec3 vPos; varying vec3 vColor; void main(){ vec4 p=uModel*vec4(aPos,1.0); vPos=p.xyz; vNormal=normalize(mat3(uModel)*aNormal); vColor=aColor*uColor; gl_Position=uProj*uView*p; }';
 const FS = 'precision mediump float; uniform vec3 uLight; varying vec3 vNormal; varying vec3 vPos; varying vec3 vColor; void main(){ float d=max(dot(normalize(vNormal),normalize(uLight)),0.0); float shade=0.48+0.58*d; float haze=smoothstep(115.0,210.0,length(vPos)); vec3 sky=vec3(0.55,0.70,0.72); gl_FragColor=vec4(mix(vColor*shade,sky,haze),1.0); }';
@@ -106,6 +106,7 @@ function box(x,y,z,sx,sy,sz,c,rot){
 }
 function add(x,y,z,sx,sy,sz,c,rot){world.push({x,y,z,sx,sy,sz,c,rot:rot||0});}
 function building(x,z,w,d,h,wall,roof){
+ buildings.push({x,z,w,d,h,wall,roof});
  add(x,h/2,z,w,h,d,wall);add(x,h+.5,z,w+1,1,d+1,roof);
  add(x-w*.22,1.4,z-d*.505,w*.18,2.4,.12,'#293b42');add(x+w*.22,1.4,z-d*.505,w*.18,2.4,.12,'#293b42');
  add(x,2.1,z-d*.515,w*.2,1.6,.18,'#d7c68e');
@@ -177,17 +178,17 @@ function drawPerson(x,z,c,walk,isHero){
  box(x-.22,1.05+bob,z,.24,.9,.28,'#344755',Math.sin(walk)*.25);
  box(x+.22,1.05+bob,z,.24,.9,.28,'#344755',-Math.sin(walk)*.25);
 }
-function drawDynamic(){
+function drawDynamic(renderBox=box){
  questLines.forEach(q=>{
   const p=save.progress[q.id]||0,x=q.pos[0],z=q.pos[1];
-  if(q.id==='water'){box(x,2+p*.55,z,8,1+p*1.1,8,p?'#4b9fbb':'#365965');}
-  if(q.id==='farmer'){for(let i=0;i<Math.min(5,p);i++)for(let j=0;j<5;j++)box(x-12+j*6,.5+i*.15,z-12+i*4,.5,.7+i*.22,.5,'#5d9d4c');}
-  if(q.id==='engineer'&&p>0){for(let i=0;i<Math.min(5,p);i++)box(-16+i*8,1.75,-66,1,.5,8,'#d8bd8d');}
-  if(q.id==='mechanic'&&p>0){box(x,2.4,82,25,.3,3,'#a97742');for(let i=0;i<Math.min(5,p);i++)box(x-10+i*5,3.3,82,2,2,2,'#e0ad5f');}
-  if(q.id==='architect'&&p>0){for(let i=0;i<Math.min(5,p);i++)box(x-9+i*4,2+p*.35,z+11,2,2+p*.35,2,'#d2c8b7');}
-  if(q.id==='solar'&&p>0){for(let i=0;i<Math.min(5,p);i++)box(x-12+i*6,2.2,z-3,4,.25,3,'#59a8cd');}
-  if(q.id==='merchant'&&p>0){for(let i=0;i<Math.min(5,p);i++)box(x-10+i*5,1.5,z+5,2,2,2,'#d0a45f');}
-  if(q.id==='geologist'&&p>0){for(let i=0;i<Math.min(5,p);i++)box(x-10+i*5,1,z+7,3,2,3,'#8b8984');}
+  if(q.id==='water'){renderBox(x,2+p*.55,z,8,1+p*1.1,8,p?'#4b9fbb':'#365965');}
+  if(q.id==='farmer'){for(let i=0;i<Math.min(5,p);i++)for(let j=0;j<5;j++)renderBox(x-12+j*6,.5+i*.15,z-12+i*4,.5,.7+i*.22,.5,'#5d9d4c');}
+  if(q.id==='engineer'&&p>0){for(let i=0;i<Math.min(5,p);i++)renderBox(-16+i*8,1.75,-66,1,.5,8,'#d8bd8d');}
+  if(q.id==='mechanic'&&p>0){renderBox(x,2.4,82,25,.3,3,'#a97742');for(let i=0;i<Math.min(5,p);i++)renderBox(x-10+i*5,3.3,82,2,2,2,'#e0ad5f');}
+  if(q.id==='architect'&&p>0){for(let i=0;i<Math.min(5,p);i++)renderBox(x-9+i*4,2+p*.35,z+11,2,2+p*.35,2,'#d2c8b7');}
+  if(q.id==='solar'&&p>0){for(let i=0;i<Math.min(5,p);i++)renderBox(x-12+i*6,2.2,z-3,4,.25,3,'#59a8cd');}
+  if(q.id==='merchant'&&p>0){for(let i=0;i<Math.min(5,p);i++)renderBox(x-10+i*5,1.5,z+5,2,2,2,'#d0a45f');}
+  if(q.id==='geologist'&&p>0){for(let i=0;i<Math.min(5,p);i++)renderBox(x-10+i*5,1,z+7,3,2,3,'#8b8984');}
  });
 }
 function renderScale(){
@@ -205,20 +206,23 @@ function resize(){
  return true;
 }
 function render(){
- if(!gl)return;
  const aspect=canvas.width/Math.max(1,canvas.height),fx=Math.sin(cameraYaw),fz=Math.cos(cameraYaw);
  const eye=[player.x+fx*cameraDistance*Math.cos(cameraPitch),5+cameraDistance*Math.sin(cameraPitch),player.z+fz*cameraDistance*Math.cos(cameraPitch)];
  const view=lookAt(eye,[player.x,1.0,player.z]),proj=perspective(Math.PI/3,aspect,.1,260);
- gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
- gl.uniformMatrix4fv(uView,false,view);gl.uniformMatrix4fv(uProj,false,proj);gl.uniform3fv(uLight,[-.4,.9,.35]);
- drawStaticWorld();bindCubeAttributes();
- drawDynamic();
- if(window.AlgebraWorldScene&&typeof window.AlgebraWorldScene.draw==='function')window.AlgebraWorldScene.draw({box,player,save});
- npcs.forEach(n=>{drawPerson(n.x,n.z,n.color,performance.now()*.002+n.x,false);box(n.x,3.2,n.z,.7,.13,.7,n.color);});
- if(!window.AlgebraRealHero || !window.AlgebraRealHero.ready){
-  if(window.AlgebraCharacter&&typeof window.AlgebraCharacter.drawCharacter==='function')window.AlgebraCharacter.drawCharacter({box},player,performance.now()/1000);
-  else drawPerson(player.x,player.z,'#da9f4f',player.walk,true);
- }else{
+ const threeWorld=window.AlgebraRealHero&&window.AlgebraRealHero.worldReady;
+ if(!threeWorld){
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
+  gl.uniformMatrix4fv(uView,false,view);gl.uniformMatrix4fv(uProj,false,proj);gl.uniform3fv(uLight,[-.4,.9,.35]);
+  drawStaticWorld();bindCubeAttributes();
+  drawDynamic();
+  if(window.AlgebraWorldScene&&typeof window.AlgebraWorldScene.draw==='function')window.AlgebraWorldScene.draw({box,player,save});
+  npcs.forEach(n=>{drawPerson(n.x,n.z,n.color,performance.now()*.002+n.x,false);box(n.x,3.2,n.z,.7,.13,.7,n.color);});
+  if(!window.AlgebraRealHero || !window.AlgebraRealHero.ready){
+   if(window.AlgebraCharacter&&typeof window.AlgebraCharacter.drawCharacter==='function')window.AlgebraCharacter.drawCharacter({box},player,performance.now()/1000);
+   else drawPerson(player.x,player.z,'#da9f4f',player.walk,true);
+  }
+ }
+ if(window.AlgebraRealHero&&window.AlgebraRealHero.worldReady){
   window.AlgebraRealHero.render({player,viewMatrix:view,projectionMatrix:proj,canvas});
  }
  drawMiniMap();
@@ -387,6 +391,18 @@ window.AlgebraGameAPI = {
  teleport(x,z){player.x=x;player.z=z;player.y=0;player.vy=0;render();updateHud();},
  setCamera(yaw,pitch,distance){cameraYaw=yaw;cameraPitch=pitch;cameraDistance=distance;},
  setWaypoint(x,z){waypoint={x,z};},
+ getSceneData(){
+  const dynamicObjects=[];
+  const collect=(x,y,z,sx,sy,sz,c,rotation)=>{
+   const rot=typeof rotation==='number'?rotation:(rotation&&Number.isFinite(rotation.ry)?rotation.ry:0);
+   dynamicObjects.push({x,y,z,sx,sy,sz,c,rot});
+  };
+  drawDynamic(collect);
+  if(window.AlgebraWorldScene&&typeof window.AlgebraWorldScene.draw==='function'){
+   window.AlgebraWorldScene.draw({box:collect});
+  }
+  return {staticObjects:world, dynamicObjects, buildings, npcs};
+ },
  award(xp,coins){save.xp+=xp;save.coins+=coins;if(save.xp>=save.level*300){save.level++;showToast('سطح جدید باز شد!');}saveGame();updateHud();},
  notify:showToast,
  save:saveGame
