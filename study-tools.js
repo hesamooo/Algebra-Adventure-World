@@ -101,6 +101,13 @@ function appendCalc(value) {
     display.value = display.value.length > 1 ? display.value.slice(0,-1) : "0";
     return;
   }
+  if (value === "±") {
+    const current = display.value.trim();
+    if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(current)) display.value = current.startsWith("-") ? current.slice(1) : "-" + current;
+    else display.value = "-(" + current + ")";
+    calculatorFresh = false;
+    return;
+  }
   if (value === "=") { calculate(); return; }
   if (calculatorFresh && /^[0-9.]$/.test(value)) display.value = "";
   calculatorFresh = false;
