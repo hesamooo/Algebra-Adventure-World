@@ -59,6 +59,5 @@ test('starting a fresh game resizes the canvas after resetting graphics quality'
   const match = source.match(/function beginGame\(fresh\)\s*\{([\s\S]*?)\n\}/);
   assert.ok(match, 'beginGame() function must exist');
   assert.match(match[1], /quality:'medium'/);
-  assert.match(match[1], /player\.z=13;\s*\}\s*else/);
-  assert.match(match[1], /resize\(\)/, 'fresh game must apply the medium-quality canvas resolution');
+  assert.match(match[1], /player\.z=13;resize\(\);/, 'fresh game must apply the medium-quality canvas resolution');
 });
