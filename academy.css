@@ -181,3 +181,20 @@ button:hover,.city-link:hover,.quiet-btn:hover{filter:brightness(1.16)}
  .hero-tags span{font-size:9px}
  .mission-xp{font-size:9px}
 }
+
+
+/* Algebra formulas always read left-to-right, isolated from surrounding Persian RTL text. */
+.math-ltr {
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: nowrap;
+  text-align: left;
+  vertical-align: baseline;
+  font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+  font-variant-numeric: lining-nums;
+  line-height: 1.5;
+  padding-inline: 2px;
+}
