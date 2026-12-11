@@ -109,9 +109,9 @@ function appendCalc(value) {
     return;
   }
   if (value === "=") { calculate(); return; }
-  if (calculatorFresh && /^[0-9.]$/.test(value)) display.value = "";
+  if (calculatorFresh && (/^[0-9.]$/.test(value) || value === "sqrt" || value === "(")) display.value = "";
   calculatorFresh = false;
-  if (display.value === "0" && /^[0-9.]$/.test(value)) display.value = "";
+  if (display.value === "0" && (/^[0-9.]$/.test(value) || value === "sqrt" || value === "(")) display.value = "";
   display.value += value;
   display.focus();
 }
