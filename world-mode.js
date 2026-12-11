@@ -25,6 +25,7 @@ let activeWorkshop = false;
 let visualParts = 4;
 let attempts = 0;
 const STORAGE_KEY = "algebraAdventureAcademy_v1";
+let progressCache = null;
 
 function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
@@ -35,10 +36,14 @@ function fa(value) {
   return String(value).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 }
 function loadProgress() {
+  if (progressCache) return progressCache;
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-    if (!raw || typeof raw !== "object") return {version:1,completed:{},attempts:{},xp:0,review:[],current:"0.1",streak:0,lastSolved:null};
-    return {
+    if (!raw || typeof raw !== "object") {
+      progressCache = {version:1,completed:{},attempts:{},xp:0,review:[],current:"0.1",streak:0,lastSolved:null};
+      return progressCache;
+    }
+    progressCache = {
       version:1,
       completed:raw.completed && typeof raw.completed === "object" ? raw.completed : {},
       attempts:raw.attempts && typeof raw.attempts === "object" ? raw.attempts : {},
@@ -48,11 +53,14 @@ function loadProgress() {
       streak:Number.isFinite(raw.streak) ? raw.streak : 0,
       lastSolved:raw.lastSolved || null
     };
+    return progressCache;
   } catch (e) {
-    return {version:1,completed:{},attempts:{},xp:0,review:[],current:"0.1",streak:0,lastSolved:null};
+    progressCache = {version:1,completed:{},attempts:{},xp:0,review:[],current:"0.1",streak:0,lastSolved:null};
+    return progressCache;
   }
 }
 function persistProgress(state) {
+  progressCache = state;
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
 }
 function normalize(value) {
@@ -388,6 +396,7 @@ gates.forEach(g => api.registerNpc({
   icon:g.chapter.icon
 }));
 window.AlgebraWorldScene = {draw,drawMiniMap,objective,talk,openMap:openWorldMap};
+window.addEventListener("storage", event => { if (event.key === STORAGE_KEY) progressCache = null; });
 const worldButton = $("#hud nav button[data-panel='world']");
 if (worldButton) worldButton.title = "نقشه ۱۱ منطقه و ۸۷ مأموریت آموزشی";
 const shade=$("#dialogShade");
