@@ -8,6 +8,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const game = fs.readFileSync(path.join(root, 'game.js'), 'utf8');
+const character = fs.readFileSync(path.join(root, 'character-model.js'), 'utf8');
 
 test('visual modules load before the existing game loop', () => {
   const environment = html.indexOf('world-environment.js');
