@@ -14,6 +14,7 @@ const sideQuests = window.SIDE_QUESTS || [];
 let player = {x:0,z:13,y:0,vy:0,walk:0,name:'قهرمان'};
 let cameraYaw = 0, cameraPitch = .34, cameraDistance = 15, dragging = false, pointer = {x:0,y:0};
 let keys = {}, lastTime = 0, started = false, paused = false, activeNpc = null, activeSide = null;
+let animationFrameId = null, lastHudUpdate = 0, lastFrameAt = 0;
 let waypoint = null, toastTimer = 0, world = [], npcs = [];
 let save = {name:'قهرمان',xp:0,coins:0,level:1,progress:{},sideDone:[],sound:false,quality:'medium'};
 const VS = 'attribute vec3 aPos; attribute vec3 aNormal; uniform mat4 uModel; uniform mat4 uView; uniform mat4 uProj; varying vec3 vNormal; varying vec3 vPos; void main(){ vec4 p=uModel*vec4(aPos,1.0); vPos=p.xyz; vNormal=normalize(mat3(uModel)*aNormal); gl_Position=uProj*uView*p; }';
@@ -152,9 +153,19 @@ function drawDynamic(){
   if(q.id==='geologist'&&p>0){for(let i=0;i<Math.min(5,p);i++)box(x-10+i*5,1,z+7,3,2,3,'#8b8984');}
  });
 }
+function renderScale(){
+ const d=window.devicePixelRatio||1;
+ if(save.quality==='low')return Math.min(d,.85);
+ if(save.quality==='high')return Math.min(d,1.8);
+ return Math.min(d,1.25);
+}
 function resize(){
- const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),d=Math.min(window.devicePixelRatio||1,1.8);
- canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
+ const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),d=renderScale();
+ const width=Math.max(1,Math.round(w*d)),height=Math.max(1,Math.round(h*d));
+ if(canvas.width===width&&canvas.height===height)return false;
+ canvas.width=width;canvas.height=height;
+ gl.viewport(0,0,width,height);
+ return true;
 }
 function render(){
  if(!gl)return;
@@ -176,7 +187,7 @@ function distance(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
 function nearestNpc(){return npcs.reduce((best,n)=>distance(player,n)<distance(player,best)?n:best,npcs[0]);}
 function showToast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add('hidden'),2400);}
 function saveGame(){try{localStorage.setItem('algebraAdventureSaveV2',JSON.stringify(save));}catch(e){console.warn(e);}}
-function loadSave(){try{const d=JSON.parse(localStorage.getItem('algebraAdventureSaveV2')||'null');if(d&&d.progress)save=Object.assign(save,d);}catch(e){console.warn(e);}}
+function loadSave(){try{const d=JSON.parse(localStorage.getItem('algebraAdventureSaveV2')||'null');if(d&&d.progress){const quality=['low','medium','high'].includes(d.quality)?d.quality:'medium';save=Object.assign(save,d,{quality});}}catch(e){console.warn(e);}}
 function updateHud(){
  $('#level').textContent=fa(save.level);$('#xp').textContent=fa(save.xp%100)+' / ۱۰۰';$('#coins').textContent=fa(save.coins);$('#xpBar').style.width=(save.xp%100)+'%';
  const n=nearestNpc();$('#districtLabel').textContent=n&&distance(player,n)<24?n.district:districtAt(player.x,player.z);
@@ -199,7 +210,7 @@ function beginGame(fresh){
  player.name=save.name;started=true;paused=false;
  $('#loading').classList.add('hidden');$('#startScreen').classList.add('hidden');
  ['hud','minimapWrap','objective','controls'].forEach(id=>$('#'+id).classList.remove('hidden'));
- saveGame();updateHud();showToast('به شهر ماجراجویی خوش آمدی؛ به متخصصان نزدیک شو.');lastTime=performance.now();requestAnimationFrame(frameLoop);
+ saveGame();updateHud();showToast('به شهر ماجراجویی خوش آمدی؛ به متخصصان نزدیک شو.');startFrameLoop();
 }
 function openDialog(html){$('#dialogContent').innerHTML=html;$('#dialogShade').classList.remove('hidden');}
 function talk(npc){
@@ -252,19 +263,20 @@ function openPanel(type){
   const formulas=[['جمع و تفریق','x+a=b  ⇒  x=b−a'],['ضرب و تقسیم','ax=b  ⇒  x=b÷a'],['معادله دو مرحله‌ای','ax+b=c  ⇒  x=(c−b)÷a'],['مجهول در دو طرف','ax+b=cx+d  ⇒  (a−c)x=d−b'],['محیط مستطیل','P=2L+2W'],['مساحت مستطیل','A=L×W'],['محیط مربع','P=4s']];
   html='<h2>دفتر جبر قهرمان</h2><p class="sub">فرمول‌های کلیدی را هنگام حل مرحله‌ها مرور کن.</p><div class="journal-list">'+formulas.map(f=>'<div class="journal-row"><b>'+f[0]+'</b><span dir="ltr">'+f[1]+'</span></div>').join('')+'</div>';
  }else{
-  html='<h2>تنظیمات</h2><div class="setting-row"><span>نام قهرمان</span><input id="renameHero" maxlength="18" value="'+save.name+'"></div><div class="setting-row"><span>کیفیت گرافیک</span><select id="qualitySelect"><option>متعادل</option><option>سبک</option></select></div><div class="setting-row"><span>ذخیره پیشرفت</span><button id="saveNow">ذخیره دستی</button></div><p class="sub">کنترل‌ها: WASD حرکت، کشیدن ماوس چرخش دوربین، E تعامل، Space پرش، M نقشه و Esc توقف.</p>';
+  html='<h2>تنظیمات</h2><div class="setting-row"><span>نام قهرمان</span><input id="renameHero" maxlength="18" value="'+save.name+'"></div><div class="setting-row"><span>کیفیت گرافیک</span><select id="qualitySelect"><option value="high">بالا</option><option value="medium">متعادل</option><option value="low">سبک</option></select></div><div class="setting-row"><span>ذخیره پیشرفت</span><button id="saveNow">ذخیره دستی</button></div><p class="sub">کنترل‌ها: WASD حرکت، کشیدن ماوس چرخش دوربین، E تعامل، Space پرش، M نقشه و Esc توقف.</p>';
  }
  c.innerHTML=html;$('#panelShade').classList.remove('hidden');
  c.querySelectorAll('[data-dest]').forEach(b=>b.addEventListener('click',()=>{let q=questLines.find(x=>x.id===b.dataset.dest);if(q){trackedLine=q.id;waypoint={x:q.pos[0],z:q.pos[1]};showToast('مقصد روی نقشه مشخص شد.');}$('#panelShade').classList.add('hidden');}));
  const side=$('#sideBoardBtn');if(side)side.addEventListener('click',()=>{$('#panelShade').classList.add('hidden');openSideBoard();});
  const saveBtn=$('#saveNow');if(saveBtn)saveBtn.addEventListener('click',()=>{saveGame();showToast('پیشرفت ذخیره شد.');});
  const rename=$('#renameHero');if(rename)rename.addEventListener('change',()=>{save.name=rename.value.trim()||'قهرمان';player.name=save.name;saveGame();});
+ const quality=$('#qualitySelect');if(quality){quality.value=save.quality;quality.addEventListener('change',()=>{save.quality=['low','medium','high'].includes(quality.value)?quality.value:'medium';resize();saveGame();lastFrameAt=0;if(started&&!paused)render();showToast('کیفیت گرافیک ذخیره شد.');});}
 }
 function interact(){
  const n=nearestNpc();if(n&&distance(player,n)<9){talk(n);return;}
  showToast('برای تعامل به شخصیت نزدیک‌تر شو.');
 }
-function closeUI(){if(!$('#dialogShade').classList.contains('hidden')){$('#dialogShade').classList.add('hidden');return;}if(!$('#panelShade').classList.contains('hidden')){$('#panelShade').classList.add('hidden');return;}paused=!paused;showToast(paused?'بازی متوقف شد':'ادامه ماجراجویی');}
+function closeUI(){if(!$('#dialogShade').classList.contains('hidden')){$('#dialogShade').classList.add('hidden');return;}if(!$('#panelShade').classList.contains('hidden')){$('#panelShade').classList.add('hidden');return;}paused=!paused;if(paused)stopFrameLoop();else startFrameLoop();showToast(paused?'بازی متوقف شد':'ادامه ماجراجویی');}
 function update(dt){
  if(!started||paused)return;
  let dx=0,dz=0;if(keys.KeyW||keys.ArrowUp)dz-=1;if(keys.KeyS||keys.ArrowDown)dz+=1;if(keys.KeyA||keys.ArrowLeft)dx-=1;if(keys.KeyD||keys.ArrowRight)dx+=1;
@@ -282,7 +294,20 @@ function interactHint(){
  if(started&&n&&distance(player,n)<9&&!paused&&$('#dialogShade').classList.contains('hidden')){h.textContent='E  تعامل با '+n.name;h.classList.remove('hidden');}
  else h.classList.add('hidden');
 }
-function frameLoop(t){const dt=Math.min(.04,(t-lastTime)/1000||0);lastTime=t;update(dt);render();updateHud();interactHint();requestAnimationFrame(frameLoop);}
+function stopFrameLoop(){if(animationFrameId!==null){cancelAnimationFrame(animationFrameId);animationFrameId=null;}}
+function startFrameLoop(){if(!started||paused||document.hidden||animationFrameId!==null)return;lastTime=performance.now();lastFrameAt=lastTime;animationFrameId=requestAnimationFrame(frameLoop);}
+function frameLoop(t){
+ animationFrameId=null;
+ if(!started||paused||document.hidden)return;
+ const fps=save.quality==='low'?30:(save.quality==='high'?60:45);
+ if(t-lastFrameAt>=1000/fps){
+  const dt=Math.min(.04,(t-lastTime)/1000||0);lastTime=t;
+  update(dt);render();
+  if(t-lastHudUpdate>=100){updateHud();interactHint();lastHudUpdate=t;}
+  lastFrameAt=t;
+ }
+ animationFrameId=requestAnimationFrame(frameLoop);
+}
 function init(){
  try{buildWorld();addNpcs();loadSave();resize();setTimeout(()=>{ $('#loadBar').style.width='100%';$('#loadText').textContent='شهر آماده است';setTimeout(()=>{$('#loading').classList.add('hidden');$('#startScreen').classList.remove('hidden');if(localStorage.getItem('algebraAdventureSaveV2'))$('#continueGame').classList.remove('hidden');else $('#continueGame').classList.add('hidden');},250);},250);}
  catch(e){console.error(e);$('#loadText').textContent='خطا در راه‌اندازی: '+e.message;}
@@ -308,12 +333,13 @@ canvas.addEventListener('wheel',e=>cameraDistance=Math.max(8,Math.min(25,cameraD
 $('#panelShade').addEventListener('click',e=>{if(e.target.id==='panelShade')$('#panelShade').classList.add('hidden');});
 $('#dialogShade').addEventListener('click',e=>{if(e.target.id==='dialogShade')$('#dialogShade').classList.add('hidden');});
 window.addEventListener('resize',resize);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFrameLoop();else startFrameLoop();});
 
 window.AlgebraGameAPI = {
  registerNpc(npc){if(npc&&npc.id&&!npcs.some(n=>n.id===npc.id))npcs.push(npc);},
  openDialog,
- pause(){paused=true;},
- resume(){paused=false;lastTime=performance.now();},
+ pause(){paused=true;stopFrameLoop();},
+ resume(){paused=false;startFrameLoop();},
  teleport(x,z){player.x=x;player.z=z;player.y=0;player.vy=0;render();updateHud();},
  setCamera(yaw,pitch,distance){cameraYaw=yaw;cameraPitch=pitch;cameraDistance=distance;},
  setWaypoint(x,z){waypoint={x,z};},
