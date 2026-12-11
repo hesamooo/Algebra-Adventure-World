@@ -5,6 +5,8 @@
 })(typeof window !== "undefined" ? window : globalThis, function () {
   "use strict";
 
+  // Local +Z is the hero's forward direction. All pieces are lightweight
+  // cuboids so the character works in the game's existing WebGL renderer.
   function createPose(options) {
     const state = options || {};
     const phase = Number.isFinite(state.walkPhase) ? state.walkPhase : 0;
@@ -12,24 +14,22 @@
     const moving = state.moving === true;
     const running = state.running === true;
     const jumping = state.jumping === true;
-    const stride = moving ? (running ? 0.72 : 0.46) : 0;
-    const swing = Math.sin(phase) * stride;
-    const leftLeg = jumping ? -0.24 : (swing === 0 ? 0 : swing);
-    const rightLeg = jumping ? 0.24 : (swing === 0 ? 0 : -swing);
-    const leftArm = jumping ? -0.56 : (swing === 0 ? 0 : -swing * 0.78);
-    const rightArm = jumping ? 0.56 : (swing === 0 ? 0 : swing * 0.78);
+    const gait = moving ? Math.sin(phase) : 0;
+    const stride = running ? 0.72 : 0.43;
+    const swing = gait * stride;
 
     return {
-      leftLeg,
-      rightLeg,
-      leftArm,
-      rightArm,
+      leftLeg: jumping ? -0.34 : swing,
+      rightLeg: jumping ? 0.34 : (swing === 0 ? 0 : -swing),
+      leftArm: jumping ? -1.95 : (swing === 0 ? 0 : -swing * 0.82),
+      rightArm: jumping ? 1.95 : (swing === 0 ? 0 : swing * 0.82),
+      kneeBend: jumping ? 0.5 : (running ? Math.max(0, -Math.cos(phase)) * 0.34 : 0.08),
       jumping,
-      bodyBob: jumping ? 0.06 : (moving
-        ? Math.abs(Math.sin(phase * 2)) * (running ? 0.075 : 0.035)
+      bodyBob: jumping ? 0.08 : (moving
+        ? Math.abs(Math.sin(phase * 2)) * (running ? 0.085 : 0.035)
         : Math.max(0, Math.sin(time * 1.7)) * 0.018),
-      torsoLean: jumping ? -0.08 : (moving ? (running ? 0.13 : 0.055) : 0),
-      headTilt: jumping ? -0.06 : (moving ? -swing * 0.07 : 0)
+      torsoLean: jumping ? -0.08 : (moving ? (running ? 0.14 : 0.045) : 0),
+      headTilt: jumping ? -0.06 : (moving ? -gait * 0.045 : 0)
     };
   }
 
@@ -46,10 +46,11 @@
       walkPhase: Number.isFinite(actor.walk) ? actor.walk : 0,
       moving: actor.isMoving === true,
       running: actor.isRunning === true,
-      jumping: Number.isFinite(actor.y) && actor.y > 0.05,
+      jumping: (Number.isFinite(actor.y) && actor.y > 0.05)
+        || (Number.isFinite(actor.vy) && actor.vy > 0.05),
       time: Number.isFinite(time) ? time : 0
     });
-    const bodyY = pose.bodyBob;
+    const bob = pose.bodyBob;
     let parts = 0;
 
     function part(x, y, z, sx, sy, sz, tint, rx, rz) {
@@ -74,46 +75,85 @@
       return { x: pivotX, y: endY, z: endZ };
     }
 
-    // Backpack and torso layers.
-    part(0, 1.36 + bodyY, -0.31, 0.48, 0.74, 0.24, "#6f5943", 0, 0);
-    part(0, 1.37 + bodyY, 0, 0.72, 0.82, 0.48, "#314f60", 0, 0);
-    part(0, 1.48 + bodyY, 0.245, 0.39, 0.52, 0.045, "#e2d4b7", pose.torsoLean, 0);
-    part(0, 1.02 + bodyY, 0.02, 0.73, 0.16, 0.49, "#73513d", 0, 0);
-    part(0, 1.88 + bodyY, 0.02, 0.42, 0.13, 0.43, "#d4a65e", 0, 0);
-    part(0, 1.76 + bodyY, 0.255, 0.11, 0.26, 0.045, "#e9c66c", 0, 0);
-    part(0, 1.92 + bodyY, 0, 0.27, 0.2, 0.27, "#c99b76", 0, 0);
+    // Backpack and padded red hood, visible behind the shoulders.
+    part(0, 1.52 + bob, -0.39, 0.58, 0.78, 0.3, "#263b52");
+    part(0, 1.24 + bob, -0.56, 0.42, 0.28, 0.1, "#3c5268");
+    part(0, 1.54 + bob, -0.57, 0.31, 0.22, 0.08, "#536a80");
+    part(0, 1.96 + bob, -0.17, 0.59, 0.42, 0.28, "#a9272b");
+    part(0, 1.88 + bob, -0.02, 0.48, 0.19, 0.2, "#d43b35");
 
-    // Head, hair, face and ears.
-    part(0, 2.2 + bodyY, 0.015, 0.62, 0.62, 0.57, "#c99472", pose.headTilt, 0);
-    part(0, 2.48 + bodyY, -0.015, 0.66, 0.2, 0.61, "#493a32", 0, 0);
-    part(-0.285, 2.31 + bodyY, -0.01, 0.12, 0.28, 0.48, "#493a32", 0, 0);
-    part(0.285, 2.31 + bodyY, -0.01, 0.12, 0.28, 0.48, "#493a32", 0, 0);
-    part(-0.13, 2.22 + bodyY, 0.303, 0.075, 0.07, 0.035, "#25343b", 0, 0);
-    part(0.13, 2.22 + bodyY, 0.303, 0.075, 0.07, 0.035, "#25343b", 0, 0);
-    part(0, 2.12 + bodyY, 0.31, 0.09, 0.08, 0.045, "#a66d54", 0, 0);
-    part(-0.335, 2.17 + bodyY, 0.01, 0.1, 0.16, 0.15, "#c99472", 0, 0);
-    part(0.335, 2.17 + bodyY, 0.01, 0.1, 0.16, 0.15, "#c99472", 0, 0);
+    // White pi shirt, red open hoodie, zipper, belt and backpack straps.
+    part(0, 1.47 + bob, 0.015, 0.51, 0.79, 0.48, "#b92e32", pose.torsoLean, 0);
+    part(0, 1.47 + bob, 0.265, 0.34, 0.61, 0.045, "#eee9df", pose.torsoLean, 0);
+    part(-0.235, 1.47 + bob, 0.285, 0.11, 0.63, 0.06, "#d33b36", pose.torsoLean, 0);
+    part(0.235, 1.47 + bob, 0.285, 0.11, 0.63, 0.06, "#d33b36", pose.torsoLean, 0);
+    part(0, 1.75 + bob, 0.302, 0.045, 0.09, 0.035, "#d6b06d");
+    // Three raised bars form the pi symbol on the shirt.
+    part(0, 1.61 + bob, 0.299, 0.23, 0.045, 0.025, "#29333b");
+    part(-0.075, 1.49 + bob, 0.299, 0.045, 0.22, 0.025, "#29333b");
+    part(0.075, 1.49 + bob, 0.299, 0.045, 0.22, 0.025, "#29333b");
+    part(-0.28, 1.57 + bob, 0.205, 0.075, 0.66, 0.09, "#263c50", 0, -0.13);
+    part(0.28, 1.57 + bob, 0.205, 0.075, 0.66, 0.09, "#263c50", 0, 0.13);
+    part(0, 1.03 + bob, 0.02, 0.7, 0.15, 0.48, "#303c49");
+    part(0, 1.04 + bob, 0.27, 0.16, 0.13, 0.045, "#d8b56e");
+    part(0.31, 1.04 + bob, 0.025, 0.12, 0.1, 0.38, "#4a5660");
 
-    // Articulated arms and gloves.
-    const leftShoulder = { x: -0.43, y: 1.72 + bodyY, z: 0 };
-    const rightShoulder = { x: 0.43, y: 1.72 + bodyY, z: 0 };
-    const leftElbow = segment(leftShoulder.x, leftShoulder.y, leftShoulder.z, 0.43, 0.23, 0.25, pose.leftArm, "#314f60");
-    const rightElbow = segment(rightShoulder.x, rightShoulder.y, rightShoulder.z, 0.43, 0.23, 0.25, pose.rightArm, "#314f60");
-    const elbowBend = actor.isMoving ? 0.22 : 0.1;
-    const leftHand = segment(leftElbow.x, leftElbow.y, leftElbow.z, 0.39, 0.19, 0.2, pose.leftArm + elbowBend, "#c99472");
-    const rightHand = segment(rightElbow.x, rightElbow.y, rightElbow.z, 0.39, 0.19, 0.2, pose.rightArm + elbowBend, "#c99472");
-    part(leftHand.x, leftHand.y - 0.06, leftHand.z + 0.035, 0.2, 0.17, 0.2, "#5c4639", 0, 0);
-    part(rightHand.x, rightHand.y - 0.06, rightHand.z + 0.035, 0.2, 0.17, 0.2, "#5c4639", 0, 0);
+    // Neck, face, ears, expressive eyes and layered dark hair.
+    part(0, 1.94 + bob, 0.03, 0.22, 0.2, 0.22, "#c99472");
+    part(0, 2.25 + bob, 0.035, 0.62, 0.65, 0.57, "#c99472", pose.headTilt, 0);
+    part(-0.345, 2.18 + bob, 0.025, 0.105, 0.17, 0.16, "#c99472");
+    part(0.345, 2.18 + bob, 0.025, 0.105, 0.17, 0.16, "#c99472");
+    part(0, 2.54 + bob, -0.015, 0.69, 0.22, 0.62, "#302b2c");
+    part(-0.23, 2.48 + bob, 0.055, 0.22, 0.17, 0.49, "#3b3030");
+    part(0.19, 2.48 + bob, 0.07, 0.24, 0.16, 0.48, "#493632");
+    part(-0.18, 2.64 + bob, -0.01, 0.2, 0.13, 0.24, "#4b3731", 0, -0.25);
+    part(0.03, 2.68 + bob, -0.04, 0.22, 0.12, 0.25, "#382d2b", 0, 0.18);
+    part(0.24, 2.59 + bob, -0.02, 0.18, 0.12, 0.25, "#49352f", 0, 0.28);
+    part(-0.15, 2.35 + bob, 0.314, 0.16, 0.055, 0.035, "#45322d", 0, -0.08);
+    part(0.15, 2.35 + bob, 0.314, 0.16, 0.055, 0.035, "#45322d", 0, 0.08);
+    part(-0.13, 2.27 + bob, 0.322, 0.105, 0.09, 0.035, "#f7eee0");
+    part(0.13, 2.27 + bob, 0.322, 0.105, 0.09, 0.035, "#f7eee0");
+    part(-0.12, 2.27 + bob, 0.345, 0.045, 0.065, 0.025, "#26343a");
+    part(0.14, 2.27 + bob, 0.345, 0.045, 0.065, 0.025, "#26343a");
+    part(0, 2.16 + bob, 0.35, 0.075, 0.07, 0.06, "#ad765c");
+    part(0, 2.08 + bob, 0.337, 0.16, 0.025, 0.025, "#744b42");
 
-    // Articulated legs, knees and boots.
-    const leftHip = { x: -0.19, y: 0.96 + bodyY, z: 0 };
-    const rightHip = { x: 0.19, y: 0.96 + bodyY, z: 0 };
-    const leftKnee = segment(leftHip.x, leftHip.y, leftHip.z, 0.43, 0.27, 0.29, pose.leftLeg, "#40515d");
-    const rightKnee = segment(rightHip.x, rightHip.y, rightHip.z, 0.43, 0.27, 0.29, pose.rightLeg, "#40515d");
-    const leftLower = segment(leftKnee.x, leftKnee.y, leftKnee.z, 0.42, 0.23, 0.25, pose.leftLeg * 0.42, "#344552");
-    const rightLower = segment(rightKnee.x, rightKnee.y, rightKnee.z, 0.42, 0.23, 0.25, pose.rightLeg * 0.42, "#344552");
-    part(leftLower.x, leftLower.y - 0.035, leftLower.z + 0.12, 0.3, 0.16, 0.43, "#493d36", 0, 0);
-    part(rightLower.x, rightLower.y - 0.035, rightLower.z + 0.12, 0.3, 0.16, 0.43, "#493d36", 0, 0);
+    // Sleeves, articulated forearms, fingerless gloves and illuminated wrist tech.
+    const leftShoulder = { x: -0.43, y: 1.77 + bob, z: 0 };
+    const rightShoulder = { x: 0.43, y: 1.77 + bob, z: 0 };
+    const leftElbow = segment(leftShoulder.x, leftShoulder.y, leftShoulder.z, 0.43, 0.27, 0.29, pose.leftArm, "#c73535");
+    const rightElbow = segment(rightShoulder.x, rightShoulder.y, rightShoulder.z, 0.43, 0.27, 0.29, pose.rightArm, "#c73535");
+    const leftHand = segment(leftElbow.x, leftElbow.y, leftElbow.z, 0.37, 0.23, 0.25, pose.leftArm * 0.74 + 0.12, "#bd3034");
+    const rightHand = segment(rightElbow.x, rightElbow.y, rightElbow.z, 0.37, 0.23, 0.25, pose.rightArm * 0.74 + 0.12, "#bd3034");
+    part(leftHand.x, leftHand.y - 0.04, leftHand.z + 0.025, 0.22, 0.16, 0.22, "#303b47");
+    part(rightHand.x, rightHand.y - 0.04, rightHand.z + 0.025, 0.22, 0.16, 0.22, "#303b47");
+    part(leftHand.x, leftHand.y + 0.04, leftHand.z + 0.1, 0.19, 0.07, 0.06, "#c99472");
+    part(rightHand.x, rightHand.y + 0.04, rightHand.z + 0.1, 0.19, 0.07, 0.06, "#c99472");
+    part(leftHand.x - 0.1, leftHand.y + 0.02, leftHand.z + 0.06, 0.08, 0.12, 0.18, "#222d3a");
+    part(leftHand.x - 0.1, leftHand.y + 0.02, leftHand.z + 0.16, 0.07, 0.055, 0.045, "#38c5d5");
+    part(rightHand.x + 0.1, rightHand.y + 0.02, rightHand.z + 0.06, 0.08, 0.12, 0.18, "#222d3a");
+
+    // Dark blue cargo trousers, pockets, reinforced knees and sneakers.
+    const leftHip = { x: -0.19, y: 0.98 + bob, z: 0 };
+    const rightHip = { x: 0.19, y: 0.98 + bob, z: 0 };
+    const leftKnee = segment(leftHip.x, leftHip.y, leftHip.z, 0.46, 0.29, 0.31, pose.leftLeg, "#26384b");
+    const rightKnee = segment(rightHip.x, rightHip.y, rightHip.z, 0.46, 0.29, 0.31, pose.rightLeg, "#26384b");
+    part(-0.34, 0.77 + bob, 0.09, 0.12, 0.23, 0.24, "#34495b");
+    part(0.34, 0.77 + bob, 0.09, 0.12, 0.23, 0.24, "#34495b");
+    part(-0.19, 0.72 + bob, 0.18, 0.3, 0.22, 0.08, "#4a4b4a");
+    part(0.19, 0.72 + bob, 0.18, 0.3, 0.22, 0.08, "#4a4b4a");
+    const lowerLeft = segment(leftKnee.x, leftKnee.y, leftKnee.z, 0.43, 0.24, 0.27,
+      pose.leftLeg * 0.25 + pose.kneeBend, "#1f3042");
+    const lowerRight = segment(rightKnee.x, rightKnee.y, rightKnee.z, 0.43, 0.24, 0.27,
+      pose.rightLeg * 0.25 + pose.kneeBend, "#1f3042");
+    part(lowerLeft.x, lowerLeft.y - 0.02, lowerLeft.z + 0.12, 0.3, 0.13, 0.1, "#52606a");
+    part(lowerRight.x, lowerRight.y - 0.02, lowerRight.z + 0.12, 0.3, 0.13, 0.1, "#52606a");
+    part(lowerLeft.x, lowerLeft.y - 0.1, lowerLeft.z + 0.16, 0.33, 0.18, 0.45, "#e3e4df");
+    part(lowerRight.x, lowerRight.y - 0.1, lowerRight.z + 0.16, 0.33, 0.18, 0.45, "#e3e4df");
+    part(lowerLeft.x, lowerLeft.y - 0.015, lowerLeft.z + 0.2, 0.31, 0.1, 0.3, "#47535e");
+    part(lowerRight.x, lowerRight.y - 0.015, lowerRight.z + 0.2, 0.31, 0.1, 0.3, "#47535e");
+    part(lowerLeft.x, lowerLeft.y + 0.035, lowerLeft.z + 0.33, 0.22, 0.035, 0.035, "#c83a36");
+    part(lowerRight.x, lowerRight.y + 0.035, lowerRight.z + 0.33, 0.22, 0.035, 0.035, "#c83a36");
 
     return parts;
   }
