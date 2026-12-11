@@ -72,10 +72,45 @@ function setAction(name, fade = 0.18) {
   next.enabled = true;
   next.setEffectiveTimeScale(1);
   next.setEffectiveWeight(1);
-  next.fadeIn(fade).play();
+  if (state.activeAction) {
+    next.fadeIn(fade).play();
+    state.activeAction.fadeOut(fade);
+  } else {
+    next.play();
+  }
 
-  if (state.activeAction) state.activeAction.fadeOut(fade);
   state.activeAction = next;
+}
+
+function addPiMark(root) {
+  const badgeCanvas = document.createElement('canvas');
+  badgeCanvas.width = 256;
+  badgeCanvas.height = 192;
+  const context = badgeCanvas.getContext('2d');
+  if (!context) return;
+
+  context.clearRect(0, 0, badgeCanvas.width, badgeCanvas.height);
+  context.fillStyle = '#202a31';
+  context.font = 'bold 154px Georgia, serif';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText('π', 128, 99);
+
+  const texture = new THREE.CanvasTexture(badgeCanvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const badge = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.2, 0.15),
+    new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    })
+  );
+  badge.name = 'AlgebraPiShirtMark';
+  badge.position.set(0, 1.62, 0.245);
+  badge.renderOrder = 5;
+  root.add(badge);
 }
 
 function findClip(animations, key) {
@@ -113,6 +148,7 @@ async function initialize() {
       -((bounds.min.z + bounds.max.z) * 0.5) * scale
     );
     root.add(gltf.scene);
+    addPiMark(root);
     state.scene.add(root);
 
     state.root = root;

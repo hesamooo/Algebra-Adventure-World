@@ -11,15 +11,22 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: build-self-hosted-hero
   cancel-in-progress: false
 
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,28 +34,43 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Restore Ara character data cache
+        uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-0.28.0
       - name: Install Ara generator, Three.js and bundler
         run: |
           npm init -y
-          npm install --no-save --package-lock=false ara3d@0.28.0 three@0.186.1 esbuild@0.27.2
+          npm install --no-save --package-lock=false ara3d@0.28.0 three@0.186.1 esbuild@0.28.2
       - name: Generate rigged hero GLB with four animations
         run: |
           mkdir -p assets/hero
-          npx --no-install ara3d export --params hero.character.json --animations idle,walk,run,jump --detail low --formats glb --out assets/hero
+          ./node_modules/.bin/ara3d export --params hero.character.json --animations idle,walk,run,jump --detail low --formats glb --out assets/hero
           test -s assets/hero/Algebra_Hero.glb
       - name: Bundle Three.js into the game
         run: |
-          npx --no-install esbuild hero-3d.mjs --bundle --format=esm --platform=browser --target=es2022 --outfile=hero-3d.bundle.mjs
+          ./node_modules/.bin/esbuild hero-3d.mjs --bundle --format=esm --platform=browser --target=es2022 --outfile=hero-3d.bundle.mjs
       - name: Validate the generated model and animations
         run: node scripts/check-hero-glb.mjs assets/hero/Algebra_Hero.glb
       - name: Commit self-hosted model and runtime bundle
         run: |
+          rm -rf node_modules package.json package-lock.json .ara3d-cache
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/hero/Algebra_Hero.glb hero-3d.bundle.mjs
-          if git diff --cached --quiet; then
-            echo "No generated files changed."
-            exit 0
+          if ! git diff --cached --quiet; then
+            git commit -m "Add self-hosted rigged algebra hero"
+            git push
           fi
-          git commit -m "Add self-hosted rigged algebra hero"
-          git push
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload generated game to GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy game with the real 3D hero
+        id: deployment
+        uses: actions/deploy-pages@v4

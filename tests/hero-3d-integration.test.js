@@ -19,6 +19,8 @@ test('the game loads a locally hosted GLB and bundles its renderer without impor
   assert.ok(source.includes("from 'three'"));
   assert.ok(source.includes('GLTFLoader'));
   assert.ok(source.includes('loadAsync(modelUrl)'));
+  assert.ok(source.includes('function addPiMark(root)'));
+  assert.ok(source.includes("context.fillText('π', 128, 99)"));
   assert.ok(!source.includes('esm.sh/ara3d'));
   assert.ok(game.includes('AlgebraRealHero.render({player,viewMatrix:view,projectionMatrix:proj,canvas})'));
 });
@@ -37,6 +39,8 @@ test('the recipe contains the requested appearance, rig and four animation mappi
   }
   assert.ok(workflow.includes('node scripts/check-hero-glb.mjs'));
   assert.ok(workflow.includes('git push'));
+  assert.ok(workflow.includes('actions/deploy-pages@v4'));
+  assert.ok(workflow.includes('esbuild@0.28.2'));
 });
 
 test('the existing educational game and fallback character remain intact', () => {
