@@ -4,7 +4,7 @@ const chapters = window.ACADEMY_CHAPTERS || [];
 const api = window.AlgebraGameAPI;
 if (!api || !chapters.length) return;
 const $ = s => document.querySelector(s);
-const colors = ["#d9aa5d","#68b6bd","#7c9bd1","#d17f69","#9a8bca","#78a96e","#c18a61","#59a6a0","#8e9dc4","#d38e55","#bd9c5e"];
+const colors = ["#d9aa5d","#68b6bd","#7c9bd1","#d17f69","#9a8bca","#78a96e","#c18a61","#59a6a0","#8e9dc4","#d38e55","#bd9c5e","#9c8bba"];
 const radius = 84;
 const gates = chapters.map((chapter, i) => {
   const angle = -Math.PI / 2 + i * (Math.PI * 2 / chapters.length);
@@ -111,7 +111,7 @@ function openWorldMap() {
   }).join("");
   setDialog(
     "<div class='world-map-head'><span class='world-kicker'>OPEN WORLD ACADEMY</span><h2>نقشه جهان آموزشی</h2>" +
-    "<p class='sub'>در شهر آزادانه حرکت کن؛ هر دروازه به یک منطقه علمی و مأموریت‌های همان فصل می‌رسد.</p>" +
+    "<p class='sub'>در ۱۲ منطقه شهر آزادانه حرکت کن: ۱۱ فصل کتاب و یک کارگاه تکمیلی مدل‌سازی؛ هر دروازه مأموریت‌های همان منطقه را باز می‌کند.</p>" +
     "<div class='world-total'><b>"+fa(stats.done)+" / "+fa(stats.total)+"</b><span>مأموریت تکمیل‌شده</span><div class='world-mini-track'><i style='width:"+stats.percent+"%'></i></div></div></div>" +
     "<div class='world-zone-list'>"+cards+"</div>" +
     "<p class='sub world-footnote'>پس از مسیریابی، خودت با حرکت در شهر به دروازه برس و با کلید E با استاد منطقه گفت‌وگو کن.</p>",
@@ -347,6 +347,17 @@ function drawWorkshop(box) {
     box(x+2.5,2.0,z-1,2.3,.24,.25,"#d5d9bb");
     for(let i=0;i<n;i++) box(x+5,3.3+i*.55,z-1,1.25,.45,1.25,"#e4c16d");
     for(let i=0;i<4;i++) box(x-5,1.0+i*.6,z+3,1,.45,1,"#62a9af");
+  } else if(chapter==="11"){
+    box(x-6,1.25,z-1,4.5,2.2,4,"#568f96");
+    box(x,1.55,z-1,3.2,3.1,3.5,"#9b865e");
+    box(x+6,1.25,z-1,4.5,2.2,4,"#c28b56");
+    box(x-3.1,2.05,z-1,2.4,.22,.25,"#e2d4a9");
+    box(x+3.1,2.05,z-1,2.4,.22,.25,"#e2d4a9");
+    for(let i=0;i<n;i++) box(x-7+i*1.1,2.65,z+4,.72,.72,.72,i%2?"#dfb86c":"#68b2a7");
+    for(let i=0;i<Math.min(n,6);i++) box(x+3+i*.95,.85,z+4,.7,.7,.7,i%2?"#d7a260":"#6ba7ba");
+    box(x,3.65,z+3,2.2,.35,1.6,"#e5ca87");
+    box(x-1.6,2.2,z+3,1.2,.18,.18,"#e5ca87");
+    box(x+1.6,2.2,z+3,1.2,.18,.18,"#e5ca87");
   }
   for(let i=0;i<5;i++){
     box(x-9+i*4.5,.68,z+7,1.4,.16,1.4,i<n?"#d8c18a":"#4d625b");
