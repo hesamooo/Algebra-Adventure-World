@@ -16,12 +16,13 @@
     const jumping = state.jumping === true;
     const gait = moving ? Math.sin(phase) : 0;
     const stride = running ? 0.72 : 0.43;
+    const swing = gait * stride;
 
     return {
-      leftLeg: jumping ? -0.34 : gait * stride,
-      rightLeg: jumping ? 0.34 : -gait * stride,
-      leftArm: jumping ? -1.95 : -gait * stride * 0.82,
-      rightArm: jumping ? 1.95 : gait * stride * 0.82,
+      leftLeg: jumping ? -0.34 : swing,
+      rightLeg: jumping ? 0.34 : (swing === 0 ? 0 : -swing),
+      leftArm: jumping ? -1.95 : (swing === 0 ? 0 : -swing * 0.82),
+      rightArm: jumping ? 1.95 : (swing === 0 ? 0 : swing * 0.82),
       kneeBend: jumping ? 0.5 : (running ? Math.max(0, -Math.cos(phase)) * 0.34 : 0.08),
       jumping,
       bodyBob: jumping ? 0.08 : (moving
