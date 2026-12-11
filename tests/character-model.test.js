@@ -35,3 +35,12 @@ test('character renderer creates an articulated 3D figure with finite world tran
     assert.equal(typeof call[7], 'object');
   }
 });
+
+test('jump pose lifts the arms and tucks the legs while airborne', () => {
+  const pose = createPose({ jumping: true, moving: false });
+  assert.ok(pose.leftArm < 0);
+  assert.ok(pose.rightArm > 0);
+  assert.ok(pose.leftLeg < 0);
+  assert.ok(pose.rightLeg > 0);
+  assert.equal(pose.jumping, true);
+});
