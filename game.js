@@ -197,7 +197,7 @@ function beginGame(fresh){
  player.name=save.name;started=true;paused=false;
  $('#loading').classList.add('hidden');$('#startScreen').classList.add('hidden');
  ['hud','minimapWrap','objective','controls'].forEach(id=>$('#'+id).classList.remove('hidden'));
- saveGame();updateHud();showToast('به شهر ماجراجویی خوش آمدی؛ به متخصصان نزدیک شو.');lastTime=performance.now();requestAnimationFrame(loop);
+ saveGame();updateHud();showToast('به شهر ماجراجویی خوش آمدی؛ به متخصصان نزدیک شو.');lastTime=performance.now();requestAnimationFrame(frameLoop);
 }
 function openDialog(html){$('#dialogContent').innerHTML=html;$('#dialogShade').classList.remove('hidden');}
 function talk(npc){
