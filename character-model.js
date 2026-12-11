@@ -13,12 +13,16 @@
     const running = state.running === true;
     const stride = moving ? (running ? 0.72 : 0.46) : 0;
     const swing = Math.sin(phase) * stride;
+    const leftLeg = swing === 0 ? 0 : swing;
+    const rightLeg = swing === 0 ? 0 : -swing;
+    const leftArm = swing === 0 ? 0 : -swing * 0.78;
+    const rightArm = swing === 0 ? 0 : swing * 0.78;
 
     return {
-      leftLeg: swing,
-      rightLeg: -swing,
-      leftArm: -swing * 0.78,
-      rightArm: swing * 0.78,
+      leftLeg,
+      rightLeg,
+      leftArm,
+      rightArm,
       bodyBob: moving
         ? Math.abs(Math.sin(phase * 2)) * (running ? 0.075 : 0.035)
         : Math.max(0, Math.sin(time * 1.7)) * 0.018,
