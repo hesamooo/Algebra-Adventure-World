@@ -166,6 +166,7 @@ function render(){
  gl.uniformMatrix4fv(uView,false,view);gl.uniformMatrix4fv(uProj,false,proj);gl.uniform3fv(uLight,[-.4,.9,.35]);
  world.forEach(o=>box(o.x,o.y,o.z,o.sx,o.sy,o.sz,o.c,o.rot));
  drawDynamic();
+ if(window.AlgebraWorldScene&&typeof window.AlgebraWorldScene.draw==='function')window.AlgebraWorldScene.draw({box,player,save});
  npcs.forEach(n=>{drawPerson(n.x,n.z,n.color,performance.now()*.002+n.x,false);box(n.x,3.2,n.z,.7,.13,.7,n.color);});
  drawPerson(player.x,player.z,'#da9f4f',player.walk,true);
  drawMiniMap();
@@ -180,7 +181,7 @@ function updateHud(){
  $('#level').textContent=fa(save.level);$('#xp').textContent=fa(save.xp%100)+' / ۱۰۰';$('#coins').textContent=fa(save.coins);$('#xpBar').style.width=(save.xp%100)+'%';
  const n=nearestNpc();$('#districtLabel').textContent=n&&distance(player,n)<24?n.district:districtAt(player.x,player.z);
  const q=questLines.find(v=>v.id===trackedLine);const tracked=save.progress[trackedLine]||0;
- $('#objectiveText').textContent=q?q.npc+' | مرحله '+Math.min(tracked+1,5)+' از ۵ | '+Math.round(Math.hypot(player.x-q.pos[0],player.z-q.pos[1]))+' متر':'به متخصص نزدیک شو و E را بزن.';
+ $('#objectiveText').textContent=(window.AlgebraWorldScene&&window.AlgebraWorldScene.objective&&window.AlgebraWorldScene.objective(player))||(q?q.npc+' | مرحله '+Math.min(tracked+1,5)+' از ۵ | '+Math.round(Math.hypot(player.x-q.pos[0],player.z-q.pos[1]))+' متر':'به متخصص نزدیک شو و E را بزن.');
 }
 let trackedLine='engineer';
 function districtAt(x,z){if(Math.hypot(x,z)<25)return 'میدان مرکزی';let best=questLines.reduce((a,q)=>{let d=Math.hypot(x-q.pos[0],z-q.pos[1]);return d<a.d?{d,name:q.district}:a;},{d:999,name:'حومه شهر'});return best.d<38?best.name:'حومه شهر';}
@@ -189,6 +190,7 @@ function drawMiniMap(){
  const ctx=c.getContext('2d'),w=c.width;ctx.fillStyle='#20393b';ctx.fillRect(0,0,w,w);ctx.strokeStyle='#65796f';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(w/2,0);ctx.lineTo(w/2,w);ctx.moveTo(0,w/2);ctx.lineTo(w,w/2);ctx.stroke();
  const pt=(x,z)=>[w/2+x/220*w,w/2+z/220*w];
  questLines.forEach(q=>{const p=pt(q.pos[0],q.pos[1]);ctx.fillStyle=q.color;ctx.beginPath();ctx.arc(p[0],p[1],4,0,Math.PI*2);ctx.fill();});
+ if(window.AlgebraWorldScene&&window.AlgebraWorldScene.drawMiniMap)window.AlgebraWorldScene.drawMiniMap(ctx,pt);
  const h=pt(player.x,player.z);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(h[0],h[1],5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e7c46d';ctx.lineWidth=2;ctx.stroke();
 }
 function beginGame(fresh){
@@ -201,6 +203,7 @@ function beginGame(fresh){
 }
 function openDialog(html){$('#dialogContent').innerHTML=html;$('#dialogShade').classList.remove('hidden');}
 function talk(npc){
+ if(window.AlgebraWorldScene&&window.AlgebraWorldScene.talk&&window.AlgebraWorldScene.talk(npc))return;
  if(npc.id==='side'){openSideBoard();return;}
  activeNpc=npc;trackedLine=npc.id;save.lastLine=npc.id;
  const q=questLines.find(x=>x.id===npc.id);if(!q)return;
@@ -235,6 +238,7 @@ function startSide(i){
  });
 }
 function openPanel(type){
+ if(type==='world'&&window.AlgebraWorldScene){window.AlgebraWorldScene.openMap();return;}
  const c=$('#panelContent');let html='';
  if(type==='map'){
   html='<h2>نقشه شهر</h2><p class="sub">انتخاب مقصد فقط راهنما را تغییر می‌دهد؛ بازیکن جابه‌جا نمی‌شود.</p><div class="district-grid">';
@@ -304,5 +308,19 @@ canvas.addEventListener('wheel',e=>cameraDistance=Math.max(8,Math.min(25,cameraD
 $('#panelShade').addEventListener('click',e=>{if(e.target.id==='panelShade')$('#panelShade').classList.add('hidden');});
 $('#dialogShade').addEventListener('click',e=>{if(e.target.id==='dialogShade')$('#dialogShade').classList.add('hidden');});
 window.addEventListener('resize',resize);
+
+window.AlgebraGameAPI = {
+ registerNpc(npc){if(npc&&npc.id&&!npcs.some(n=>n.id===npc.id))npcs.push(npc);},
+ openDialog,
+ pause(){paused=true;},
+ resume(){paused=false;lastTime=performance.now();},
+ teleport(x,z){player.x=x;player.z=z;player.y=0;player.vy=0;render();updateHud();},
+ setCamera(yaw,pitch,distance){cameraYaw=yaw;cameraPitch=pitch;cameraDistance=distance;},
+ setWaypoint(x,z){waypoint={x,z};},
+ award(xp,coins){save.xp+=xp;save.coins+=coins;if(save.xp>=save.level*300){save.level++;showToast('سطح جدید باز شد!');}saveGame();updateHud();},
+ notify:showToast,
+ save:saveGame
+};
+
 init();
 })();
