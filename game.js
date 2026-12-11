@@ -233,7 +233,7 @@ function drawMiniMap(){
  const h=pt(player.x,player.z);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(h[0],h[1],5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e7c46d';ctx.lineWidth=2;ctx.stroke();
 }
 function beginGame(fresh){
- if(fresh){save={name:($('#heroName').value||'قهرمان').trim(),xp:0,coins:0,level:1,progress:{},sideDone:[],sound:false,quality:'medium'};player.x=0;player.z=13;}
+ if(fresh){save={name:($('#heroName').value||'قهرمان').trim(),xp:0,coins:0,level:1,progress:{},sideDone:[],sound:false,quality:'medium'};player.x=0;player.z=13;resize();}
  else player.name=save.name||'قهرمان';
  player.name=save.name;started=true;paused=false;
  $('#loading').classList.add('hidden');$('#startScreen').classList.add('hidden');
