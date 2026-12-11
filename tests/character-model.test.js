@@ -31,7 +31,7 @@ test('character renderer creates an articulated 3D figure with finite world tran
   assert.ok(calls.length >= 14);
   for (const call of calls) {
     assert.ok(call.slice(0, 6).every(Number.isFinite));
-    assert.equal(typeof call[7], 'string');
-    assert.equal(typeof call[8], 'object');
+    assert.equal(typeof call[6], 'string');
+    assert.equal(typeof call[7], 'object');
   }
 });
