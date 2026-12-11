@@ -37,7 +37,7 @@
       // Seven broad paving stones per route form a readable radial trail.
       for (let distance = 26; distance <= 74; distance += 8) {
         const p = point(angle, distance, 0);
-        add(p.x, 0.018, p.z, 5.6, 0.12, 4.8, "#b8aa8c", rotation);
+        add(p.x, 0.018, p.z, 5.6, 0.12, 8.2, "#b8aa8c", rotation);
         routeSegments += 1;
       }
 
