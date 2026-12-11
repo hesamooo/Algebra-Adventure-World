@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const chapters = window.ACADEMY_CHAPTERS || [];
-  const allLessons = chapters.flatMap(ch => ch.lessons.map(ls => ({...ls, chapterId:ch.id, chapterTitle:ch.title, chapterIcon:ch.icon, chapterZone:ch.zone, chapterIntro:ch.intro})));
+  const allLessons = chapters.flatMap(ch => ch.lessons.map(ls => ({...ls, chapterId:ch.id, chapterTitle:ch.title, chapterLabel:ch.label || null, chapterIcon:ch.icon, chapterZone:ch.zone, chapterIntro:ch.intro})));
   const byId = new Map(allLessons.map((lesson, index) => [lesson.id, {...lesson, index}]));
   const totalLessons = allLessons.length;
   const STORE_KEY = "algebraAdventureAcademy_v1";
@@ -89,7 +89,7 @@
       html += "<div class='chapter-block'>" +
         "<button class='chapter-toggle' type='button' data-chapter='" + ch.id + "' aria-expanded='" + expanded + "'>" +
         "<span class='chapter-icon'>" + ch.icon + "</span>" +
-        "<span class='chapter-name'>فصل " + toFa(ch.id) + ": " + ch.title +
+        "<span class='chapter-name'>" + (ch.label || ("فصل " + toFa(ch.id))) + ": " + ch.title +
         "<small class='chapter-meta'>" + toFa(done) + " از " + toFa(ch.lessons.length) + " مبحث تکمیل شده</small></span>" +
         "<span class='chapter-percent'>" + toFa(pct) + "٪</span></button>" +
         "<div class='chapter-mini'><i style='width:" + pct + "%'></i></div>";
@@ -118,7 +118,7 @@
     expandedChapter = lesson.chapterId;
     showExample = true;
 
-    $("#breadcrumb").textContent = "فصل " + toFa(lesson.chapterId) + " / " + lesson.chapterTitle + " / " + lesson.chapterZone;
+    $("#breadcrumb").textContent = (lesson.chapterLabel || ("فصل " + toFa(lesson.chapterId))) + " / " + lesson.chapterTitle + " / " + lesson.chapterZone;
     $("#lessonIcon").textContent = lesson.chapterIcon;
     $("#lessonNumber").textContent = "مبحث " + toFa(lesson.id);
     $("#lessonTitle").textContent = lesson.title;
@@ -324,7 +324,7 @@
     if (event.key === "Escape") $("#rulesModal").classList.add("hidden");
   });
 
-  if (!chapters.length || totalLessons !== 77) {
+  if (!chapters.length || totalLessons !== 87) {
     $("#lessonArea").innerHTML = "<h2>بارگذاری محتوای آموزشی کامل نشد</h2><p>فایل academy-data.js را بررسی کن و صفحه را دوباره بارگذاری کن.</p>";
     return;
   }
