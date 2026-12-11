@@ -1,0 +1,55 @@
+
+/* Persistent virtual calculator and algebra handbook */
+#studyToolsLauncher{position:fixed;z-index:90;right:18px;bottom:108px;display:flex;flex-direction:column;gap:8px;direction:rtl}
+.study-tool-launch{display:flex;align-items:center;gap:8px;min-width:142px;padding:9px 13px;border:1px solid rgba(228,193,119,.68);border-radius:14px;background:rgba(13,31,37,.94);color:#f3e7cb;box-shadow:0 6px 24px #0006;backdrop-filter:blur(8px);font-size:12px;font-weight:700}
+.study-tool-launch:hover,.study-tool-launch.active{background:#324d4a;border-color:#f0d18a}
+.study-tool-icon{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:#d9ad61;color:#17282a;font-size:19px;font-weight:900}
+.study-tools-panel{position:fixed;z-index:91;right:18px;bottom:198px;width:min(510px,calc(100vw - 28px));max-height:min(72vh,720px);overflow:hidden;display:flex;flex-direction:column;border:1px solid rgba(229,190,112,.58);border-radius:18px;background:rgba(12,30,36,.98);color:#eaf0e9;box-shadow:0 18px 70px #000b;backdrop-filter:blur(14px);direction:rtl}
+.study-tools-head{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:13px 15px;border-bottom:1px solid #40595b;background:#183338}
+.study-tools-head b,.study-tools-kicker{display:block}
+.study-tools-head b{font-size:15px;color:#f3d89e;margin-top:3px}
+.study-tools-kicker{font-size:9px;color:#9eb8b2}
+.study-tools-close{width:32px;height:32px;padding:0;border-radius:50%;font-size:23px;line-height:1}
+#studyToolsContent{overflow:auto;padding:14px}
+.study-calc-note,.study-guide-intro{font-size:11px;line-height:1.8;color:#b8c9c1;margin-bottom:10px}
+.study-calc-display{width:100%;box-sizing:border-box;border:1px solid #647c75;border-radius:12px;background:#08191f;color:#f5db9d;padding:13px 12px;font:700 23px ui-monospace,Consolas,monospace;text-align:left;letter-spacing:1px;outline:none}
+.study-calc-result{min-height:26px;padding:7px 3px;text-align:left;direction:ltr;font:700 16px ui-monospace,Consolas,monospace;color:#c1d1cb}
+.study-calc-result.success{color:#8ed5aa}
+.study-calc-result.error{direction:rtl;text-align:right;font:12px Tahoma,sans-serif;color:#f3a5a0}
+.study-calc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.study-calc-key{min-height:43px;padding:7px;border-radius:10px;background:#233e41;border-color:#486461;font-size:15px}
+.study-calc-key.emphasis{background:#bd914d;color:#18272a;font-weight:900;border:0}
+.study-calc-foot{font-size:10px;color:#91aaa4;line-height:1.8;margin:10px 0 0}
+.study-guide-current-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;margin-bottom:9px;border:1px solid #455f59;border-radius:10px;background:#203d39;font-size:10px;color:#bcd0c4}
+.study-guide-current-row b{color:#f2d89b}
+.study-guide-current-row button{font-size:10px;padding:7px 9px;white-space:nowrap}
+.study-guide-search,.study-guide-chapter{width:100%;box-sizing:border-box;border:1px solid #4e6a64;border-radius:10px;background:#091d22;color:#e8eee8;padding:10px 11px;margin:0 0 8px;font:12px Tahoma,sans-serif}
+.study-guide-layout{display:grid;grid-template-columns:minmax(135px,.75fr) minmax(0,1.25fr);gap:10px;min-height:220px}
+.study-guide-results{display:flex;flex-direction:column;gap:5px;max-height:390px;overflow:auto;padding-left:3px}
+.study-guide-result{display:flex;align-items:center;gap:7px;text-align:right;width:100%;padding:8px;border:1px solid #344d4b;border-radius:9px;background:#172e32;color:#e6ece4}
+.study-guide-result.selected{border-color:#e4bd70;background:#304944}
+.study-guide-result>span:first-child{font-size:17px}
+.study-guide-result-text{min-width:0}
+.study-guide-result-text b,.study-guide-result-text small{display:block}
+.study-guide-result-text b{font-size:10px}
+.study-guide-result-text small{font-size:9px;color:#9eb4ac;margin-top:3px}
+.study-guide-detail{max-height:390px;overflow:auto;border:1px solid #3c5954;border-radius:11px;padding:11px;background:#11282d}
+.study-guide-detail-head{border-bottom:1px solid #3b5553;padding-bottom:8px;margin-bottom:9px}
+.study-guide-detail-head span,.study-guide-detail-head small{font-size:9px;color:#b5c5b7}
+.study-guide-detail-head h3{margin:5px 0;font-size:14px;color:#f2d493}
+.study-guide-section{margin:9px 0;padding-bottom:8px;border-bottom:1px solid #2b4446}
+.study-guide-section>b{display:block;color:#e5c27b;font-size:11px;margin-bottom:5px}
+.study-guide-section p,.study-guide-section li{font-size:10px;line-height:1.9;color:#d0dbd2;margin:3px 0}
+.study-guide-section ol{padding-right:20px;margin:5px 0}
+.study-guide-current{width:100%;font-size:10px;padding:8px;margin-top:7px;border-color:#d4ad65;color:#f3d89e}
+.study-guide-placeholder,.study-guide-empty{font-size:11px;line-height:1.8;color:#b0c1b9;padding:12px}
+@media(max-width:700px){
+ #studyToolsLauncher{right:9px;bottom:88px;gap:6px}
+ .study-tool-launch{min-width:0;padding:7px 9px;font-size:10px}
+ .study-tool-icon{width:23px;height:23px;font-size:16px}
+ .study-tools-panel{right:8px;bottom:164px;width:calc(100vw - 16px);max-height:72vh}
+ .study-guide-layout{grid-template-columns:minmax(110px,.72fr) minmax(0,1.28fr);gap:6px}
+ .study-guide-result{padding:7px 5px}
+ .study-guide-result-text b{font-size:9px}
+ .study-guide-section p,.study-guide-section li{font-size:9px}
+}

@@ -157,6 +157,7 @@ function openChapter(gate) {
 function startLesson(gate, lesson) {
   activeGate = gate;
   activeLesson = lesson;
+  if (window.AlgebraStudyTools) window.AlgebraStudyTools.setCurrentLesson(lesson.id);
   activeWorkshop = true;
   visualParts = 4;
   attempts = 0;

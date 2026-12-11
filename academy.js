@@ -151,6 +151,7 @@
     const lesson = byId.get(id);
     if (!lesson) return;
     selectedId = id;
+    if (window.AlgebraStudyTools) window.AlgebraStudyTools.setCurrentLesson(id);
     state.current = id;
     expandedChapter = lesson.chapterId;
     showExample = true;
