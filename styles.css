@@ -6,3 +6,6 @@
 .academy-hud-link{display:inline-flex;align-items:center;justify-content:center;padding:9px 11px;border-radius:10px;background:linear-gradient(135deg,#e4bd70,#ad793b);color:#18272a;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap}
 .academy-hud-link:hover{filter:brightness(1.12);transform:translateY(-1px)}
 @media(max-width:850px){#hud nav .academy-hud-link{font-size:10px;padding:6px 9px}}
+
+/* Keep the start-screen academy link usable on narrow screens */
+.start-actions{flex-wrap:wrap}
