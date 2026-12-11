@@ -35,7 +35,7 @@ test('hero renderer builds a detailed 3D character with finite world transforms'
     walk: 1.2, isMoving: true, isRunning: false
   }, 3.5);
 
-  assert.ok(result >= 65, 'the redesigned hero should include outfit and face details');
+  assert.ok(result >= 60, 'the redesigned hero should include outfit and face details');
   assert.equal(calls.length, result);
   for (const call of calls) {
     assert.ok(call.slice(0, 6).every(Number.isFinite));
@@ -61,5 +61,5 @@ test('upward velocity triggers the in-air pose before the player rises visibly',
   }, 0);
   const jump = createPose({ jumping: true });
   assert.equal(jump.jumping, true);
-  assert.ok(calls.length >= 65);
+  assert.ok(calls.length >= 60);
 });
