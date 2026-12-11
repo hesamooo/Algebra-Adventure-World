@@ -11,7 +11,9 @@ if (!gl) {
 }
 const questLines = window.QUEST_LINES || [];
 const sideQuests = window.SIDE_QUESTS || [];
-let player = {x:0,z:13,y:0,vy:0,walk:0,name:'قهرمان'};
+let player = {x:0,z:13,y:0,vy:0,walk:0,yaw:0,name:'قهرمان'};
+const characterRig = window.AlgebraCharacterRig || null;
+const heroAnimation = characterRig ? characterRig.createState() : null;
 let cameraYaw = 0, cameraPitch = .34, cameraDistance = 15, dragging = false, pointer = {x:0,y:0};
 let keys = {}, lastTime = 0, started = false, paused = false, activeNpc = null, activeSide = null;
 let animationFrameId = null, lastHudUpdate = 0, lastFrameAt = 0;
@@ -61,9 +63,14 @@ function lookAt(eye,target){
  const z=norm(sub(eye,target)),x=norm(cross([0,1,0],z)),y=cross(z,x);
  return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]),-(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]),-(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]),1]);
 }
-function model(x,y,z,sx,sy,sz,ry){
- const c=Math.cos(ry||0),s=Math.sin(ry||0);
- modelMatrix.set([c*sx,0,-s*sx,0,0,sy,0,0,s*sz,0,c*sz,0,x,y,z,1]);
+function model(x,y,z,sx,sy,sz,ry,rx,rz){
+ const cy=Math.cos(ry||0),syaw=Math.sin(ry||0);
+ const cx=Math.cos(rx||0),sxr=Math.sin(rx||0);
+ const cz=Math.cos(rz||0),szr=Math.sin(rz||0);
+ const r00=cy*cz,r10=szr,r20=-syaw*cz;
+ const r01=-cy*szr*cx+syaw*sxr,r11=cz*cx,r21=syaw*szr*cx+cy*sxr;
+ const r02=cy*szr*sxr+syaw*cx,r12=-cz*sxr,r22=-syaw*szr*sxr+cy*cx;
+ modelMatrix.set([r00*sx,r10*sx,r20*sx,0,r01*sy,r11*sy,r21*sy,0,r02*sz,r12*sz,r22*sz,0,x,y,z,1]);
  return modelMatrix;
 }
 function color(hex){
@@ -94,8 +101,8 @@ function drawStaticWorld(){
  gl.bindBuffer(gl.ARRAY_BUFFER,staticWorldBuffers.color);gl.enableVertexAttribArray(aColor);gl.vertexAttribPointer(aColor,3,gl.FLOAT,false,0,0);
  gl.drawArrays(gl.TRIANGLES,0,staticWorldBuffers.vertexCount);
 }
-function box(x,y,z,sx,sy,sz,c,rot){
- gl.uniformMatrix4fv(uModel,false,model(x,y,z,sx,sy,sz,rot||0));
+function box(x,y,z,sx,sy,sz,c,rot,rotX,rotZ){
+ gl.uniformMatrix4fv(uModel,false,model(x,y,z,sx,sy,sz,rot||0,rotX||0,rotZ||0));
  gl.uniform3fv(uColor,color(c));
  gl.drawArrays(gl.TRIANGLES,0,cube.count);
 }
@@ -199,15 +206,16 @@ function resize(){
 function render(){
  if(!gl)return;
  const aspect=canvas.width/Math.max(1,canvas.height),fx=Math.sin(cameraYaw),fz=Math.cos(cameraYaw);
- const eye=[player.x+fx*cameraDistance*Math.cos(cameraPitch),5+cameraDistance*Math.sin(cameraPitch),player.z+fz*cameraDistance*Math.cos(cameraPitch)];
- const view=lookAt(eye,[player.x,1.0,player.z]),proj=perspective(Math.PI/3,aspect,.1,260);
+ const eye=[player.x+fx*cameraDistance*Math.cos(cameraPitch),5+player.y+cameraDistance*Math.sin(cameraPitch),player.z+fz*cameraDistance*Math.cos(cameraPitch)];
+ const view=lookAt(eye,[player.x,1.15+player.y,player.z]),proj=perspective(Math.PI/3,aspect,.1,260);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
  gl.uniformMatrix4fv(uView,false,view);gl.uniformMatrix4fv(uProj,false,proj);gl.uniform3fv(uLight,[-.4,.9,.35]);
  drawStaticWorld();bindCubeAttributes();
  drawDynamic();
  if(window.AlgebraWorldScene&&typeof window.AlgebraWorldScene.draw==='function')window.AlgebraWorldScene.draw({box,player,save});
  npcs.forEach(n=>{drawPerson(n.x,n.z,n.color,performance.now()*.002+n.x,false);box(n.x,3.2,n.z,.7,.13,.7,n.color);});
- drawPerson(player.x,player.z,'#da9f4f',player.walk,true);
+ if(characterRig) characterRig.draw(box,{x:player.x,y:player.y,z:player.z,yaw:player.yaw||0,color:'#da9f4f',isHero:true},heroAnimation);
+ else drawPerson(player.x,player.z,'#da9f4f',player.walk,true);
  drawMiniMap();
 }
 function fa(v){return String(v).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);}
@@ -308,11 +316,15 @@ function closeUI(){if(!$('#dialogShade').classList.contains('hidden')){$('#dialo
 function update(dt){
  if(!started||paused)return;
  let dx=0,dz=0;if(keys.KeyW||keys.ArrowUp)dz-=1;if(keys.KeyS||keys.ArrowDown)dz+=1;if(keys.KeyA||keys.ArrowLeft)dx-=1;if(keys.KeyD||keys.ArrowRight)dx+=1;
- if(dx||dz){const l=Math.hypot(dx,dz);dx/=l;dz/=l;const angle=Math.atan2(dx,dz)+cameraYaw;let speed=keys.ShiftLeft||keys.ShiftRight?15:8;
-  player.x+=Math.sin(angle)*speed*dt;player.z+=Math.cos(angle)*speed*dt;player.walk+=dt*10;player.yaw=angle;
+ const moving=Boolean(dx||dz);let running=false,turning=false;
+ if(moving){const l=Math.hypot(dx,dz);dx/=l;dz/=l;const angle=Math.atan2(dx,dz)+cameraYaw;running=Boolean(keys.ShiftLeft||keys.ShiftRight);const speed=running?15:8;
+  const previousYaw=Number.isFinite(player.yaw)?player.yaw:angle;const yawDelta=Math.atan2(Math.sin(angle-previousYaw),Math.cos(angle-previousYaw));turning=Math.abs(yawDelta)>.14;
+  player.yaw=previousYaw+yawDelta*Math.min(1,dt*12);
+  player.x+=Math.sin(angle)*speed*dt;player.z+=Math.cos(angle)*speed*dt;player.walk+=dt*(running?15:10);
  }
  if(player.y>0||player.vy>0){player.vy-=22*dt;player.y+=player.vy*dt;if(player.y<0){player.y=0;player.vy=0;}}
  player.x=Math.max(-108,Math.min(108,player.x));player.z=Math.max(-108,Math.min(108,player.z));
+ if(characterRig&&heroAnimation)characterRig.updateState(heroAnimation,{moving,running,turning,airborne:player.y>.05},dt);
  if(waypoint&&Math.hypot(player.x-waypoint.x,player.z-waypoint.z)<5){waypoint=null;showToast('به مقصد رسیدی.');}
 }
 function loop(t){const dt=Math.min(.04,(t-lastTime)/1000||0);lastTime=t;update(dt);render();updateHud();requestAnimationFrame(loop);}
@@ -337,7 +349,7 @@ function frameLoop(t){
  animationFrameId=requestAnimationFrame(frameLoop);
 }
 function init(){
- try{buildWorld();buildStaticWorld();addNpcs();loadSave();resize();setTimeout(()=>{ $('#loadBar').style.width='100%';$('#loadText').textContent='شهر آماده است';setTimeout(()=>{$('#loading').classList.add('hidden');$('#startScreen').classList.remove('hidden');if(localStorage.getItem('algebraAdventureSaveV2'))$('#continueGame').classList.remove('hidden');else $('#continueGame').classList.add('hidden');},250);},250);}
+ try{buildWorld();if(window.AlgebraWorldDetails&&typeof window.AlgebraWorldDetails.populate==='function')window.AlgebraWorldDetails.populate(add);buildStaticWorld();addNpcs();loadSave();resize();setTimeout(()=>{ $('#loadBar').style.width='100%';$('#loadText').textContent='شهر آماده است';setTimeout(()=>{$('#loading').classList.add('hidden');$('#startScreen').classList.remove('hidden');if(localStorage.getItem('algebraAdventureSaveV2'))$('#continueGame').classList.remove('hidden');else $('#continueGame').classList.add('hidden');},250);},250);}
  catch(e){console.error(e);$('#loadText').textContent='خطا در راه‌اندازی: '+e.message;}
 }
 $('#newGame').addEventListener('click',()=>beginGame(true));
