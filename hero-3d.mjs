@@ -124,7 +124,7 @@ function addPiMark(hero) {
     })
   );
   badge.name = 'AlgebraPiShirtMark';
-  badge.position.set(0, (hero.height || 1.75) * 0.665, 0.155);
+  badge.position.set(0, (hero.height || 1.75) * 0.57, 0.155);
   badge.renderOrder = 5;
   hero.scene.add(badge);
 }
