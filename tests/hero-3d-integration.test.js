@@ -9,34 +9,43 @@ const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const game = fs.readFileSync(path.join(root, 'game.js'), 'utf8');
 const source = fs.readFileSync(path.join(root, 'hero-3d.mjs'), 'utf8');
+const recipe = JSON.parse(fs.readFileSync(path.join(root, 'hero.character.json'), 'utf8'));
+const workflow = fs.readFileSync(path.join(root, '.github/workflows/build-hero.yml'), 'utf8');
 
-test('the Ara hero renderer is layered over the existing game canvas', () => {
-  assert.ok(html.includes('<canvas id="heroCanvas"'));
-  assert.ok(html.includes('hero-3d.mjs'));
-  assert.ok(html.includes('"three/":"https://cdn.jsdelivr.net/npm/three@0.186.1/'));
+test('the game loads a locally hosted GLB and bundles its renderer without import maps', () => {
+  assert.ok(html.includes('hero-3d.bundle.mjs'));
+  assert.ok(!html.includes('type="importmap"'));
+  assert.ok(source.includes("new URL('./assets/hero/Algebra_Hero.glb', import.meta.url)"));
+  assert.ok(source.includes("from 'three'"));
+  assert.ok(source.includes('GLTFLoader'));
+  assert.ok(source.includes('loadAsync(modelUrl)'));
+  assert.ok(source.includes('function addPiMark(root)'));
+  assert.ok(source.includes("context.fillText('π', 128, 99)"));
+  assert.ok(!source.includes('esm.sh/ara3d'));
   assert.ok(game.includes('AlgebraRealHero.render({player,viewMatrix:view,projectionMatrix:proj,canvas})'));
-  assert.ok(game.includes('AlgebraRealHero.ready'));
 });
 
-test('the live hero uses Ara 3D Gen with a realistic rig and focused animations', () => {
-  assert.ok(source.includes('ara3d@0.28.0'));
-  assert.ok(source.includes('createCharacter'));
-  assert.ok(source.includes('The Adventurer'));
-  assert.ok(source.includes("outfit: 'none'"));
-  assert.ok(source.includes('ageYears: 24'));
-  assert.ok(source.includes("pattern: 'jersey'"));
-  assert.ok(source.includes("pattern: 'nappa'"));
-  assert.ok(source.includes('racing_jacket'));
-  assert.ok(source.includes('oversized_tee'));
-  assert.ok(source.includes('cargo_pants'));
-  assert.ok(source.includes('backpack'));
-  assert.ok(source.includes("['idle', 'walk', 'run', 'jump']"));
-  assert.ok(source.includes('new THREE.AnimationMixer'));
-  assert.ok(source.includes('.locomotion('));
-  assert.ok(source.includes('alpha: true'));
+test('the recipe contains the requested appearance, rig and four animation mappings', () => {
+  assert.equal(recipe.kind, 'ara-character');
+  assert.equal(recipe.params.name, 'Algebra_Hero');
+  assert.equal(recipe.params.jacket, 'racing_jacket');
+  assert.equal(recipe.params.top, 'oversized_tee');
+  assert.equal(recipe.params.bottom, 'cargo_pants');
+  assert.equal(recipe.params.carry, 'backpack');
+  assert.equal(recipe.params.rig, 'game');
+  for (const clip of ['idle', 'walk', 'run', 'jump']) {
+    assert.ok(source.includes(`findClip(gltf.animations, '${clip}')`));
+    assert.ok(workflow.includes(`--animations idle,walk,run,jump`));
+  }
+  assert.ok(workflow.includes('node scripts/check-hero-glb.mjs'));
+  assert.ok(workflow.includes('git push'));
+  assert.ok(workflow.includes('actions/deploy-pages@v4'));
+  assert.ok(workflow.includes('esbuild@0.28.2'));
 });
 
-test('the legacy cuboid hero remains available only as a loading/error fallback', () => {
+test('the existing educational game and fallback character remain intact', () => {
   assert.ok(game.includes('!window.AlgebraRealHero || !window.AlgebraRealHero.ready'));
   assert.ok(game.includes('AlgebraCharacter.drawCharacter'));
+  assert.ok(fs.existsSync(path.join(root, 'academy-data.js')));
+  assert.ok(fs.existsSync(path.join(root, 'world-mode.js')));
 });

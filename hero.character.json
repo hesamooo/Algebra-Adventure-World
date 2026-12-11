@@ -1,0 +1,60 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "The Adventurer",
+  "params": {
+    "name": "Algebra_Hero",
+    "ageYears": 24,
+    "outfit": "none",
+    "gender": 1,
+    "muscle": 0.46,
+    "weight": 0.48,
+    "height": 0.55,
+    "proportions": 0.65,
+    "top": "oversized_tee",
+    "jacket": "racing_jacket",
+    "bottom": "cargo_pants",
+    "shoes": "sneakers",
+    "hair": "short02",
+    "hairTint": "#30241b",
+    "hairColor": "#30241b",
+    "carry": "backpack",
+    "accessories": [
+      "watch"
+    ],
+    "garmentStyles": {
+      "oversized_tee": {
+        "pattern": "jersey",
+        "color": "#f2efe8",
+        "color2": "#d8d4ca"
+      },
+      "racing_jacket": {
+        "pattern": "solid",
+        "color": "#c52e33",
+        "color2": "#8f2026"
+      },
+      "cargo_pants": {
+        "pattern": "solid",
+        "color": "#263b52",
+        "color2": "#17283b"
+      },
+      "sneakers": {
+        "pattern": "nappa",
+        "color": "#ecece7",
+        "color2": "#c83b37"
+      },
+      "watch": {
+        "pattern": "solid",
+        "color": "#31b9c7",
+        "color2": "#142834"
+      }
+    },
+    "rig": "game",
+    "restPose": "A",
+    "detail": "low",
+    "animations": true,
+    "faceShapes": true,
+    "expression": "determined"
+  }
+}

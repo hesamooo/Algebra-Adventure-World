@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { createCharacter } from 'https://esm.sh/ara3d@0.28.0?external=three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const overlayCanvas = document.getElementById('heroCanvas');
 const gameCanvas = document.getElementById('gameCanvas');
+const modelUrl = new URL('./assets/hero/Algebra_Hero.glb', import.meta.url).href;
 
 const state = {
   ready: false,
@@ -11,50 +12,13 @@ const state = {
   renderer: null,
   scene: null,
   camera: null,
-  hero: null,
+  root: null,
   mixer: null,
-  locomotion: null,
-  jumpAction: null,
+  clips: new Map(),
+  activeAction: null,
+  lastFrame: 0,
   airborne: false,
-  lastFrame: 0
-};
-
-const heroDefinition = {
-  kind: 'ara-character',
-  version: 1,
-  preset: 'The Adventurer',
-  params: {
-    name: 'قهرمان جبر',
-    ageYears: 24,
-    outfit: 'none',
-    gender: 1,
-    muscle: 0.46,
-    weight: 0.48,
-    proportions: 0.55,
-    top: 'oversized_tee',
-    jacket: 'racing_jacket',
-    bottom: 'cargo_pants',
-    shoes: 'sneakers',
-    hair: 'short02',
-    hairTint: '#30241b',
-    hairColor: '#30241b',
-    carry: 'backpack',
-    accessories: ['watch'],
-    garmentStyles: {
-      oversized_tee: { pattern: 'jersey', color: '#f2efe8' },
-      racing_jacket: { pattern: 'solid', color: '#c52e33', color2: '#8f2026' },
-      cargo_pants: { pattern: 'solid', color: '#263b52' },
-      sneakers: { pattern: 'nappa', color: '#ecece7', color2: '#c83b37' },
-      backpack: { pattern: 'solid', color: '#26394b' },
-      watch: { pattern: 'solid', color: '#31b9c7' }
-    },
-    rig: 'game',
-    restPose: 'A',
-    detail: 'low',
-    animations: true,
-    faceShapes: true,
-    expression: 'determined'
-  }
+  notifiedMissing: false
 };
 
 function notify(message) {
@@ -63,7 +27,10 @@ function notify(message) {
 }
 
 function createRenderer() {
-  if (!overlayCanvas || !gameCanvas) throw new Error('لایه تصویر شخصیت در صفحه پیدا نشد.');
+  if (!overlayCanvas || !gameCanvas) {
+    throw new Error('Canvas شخصیت یا بازی پیدا نشد.');
+  }
+
   const renderer = new THREE.WebGLRenderer({
     canvas: overlayCanvas,
     alpha: true,
@@ -75,47 +42,64 @@ function createRenderer() {
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
-  renderer.autoClear = true;
-  overlayCanvas.style.pointerEvents = 'none';
+  renderer.toneMappingExposure = 1.0;
 
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x5c4938, 2.0));
+  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x554435, 2.0));
 
-  const key = new THREE.DirectionalLight(0xffffff, 3.0);
+  const key = new THREE.DirectionalLight(0xffffff, 2.6);
   key.position.set(-4, 8, 6);
   scene.add(key);
 
-  const fill = new THREE.DirectionalLight(0xb8e8ff, 0.85);
+  const fill = new THREE.DirectionalLight(0xb8e8ff, 0.8);
   fill.position.set(4, 3, -5);
   scene.add(fill);
 
   const camera = new THREE.Camera();
   camera.matrixAutoUpdate = false;
+  camera.matrixWorldAutoUpdate = false;
 
   state.renderer = renderer;
   state.scene = scene;
   state.camera = camera;
 }
 
-function addPiMark(hero) {
-  const markCanvas = document.createElement('canvas');
-  markCanvas.width = 256;
-  markCanvas.height = 192;
-  const context = markCanvas.getContext('2d');
+function setAction(name, fade = 0.18) {
+  const next = state.clips.get(name);
+  if (!next || next === state.activeAction) return;
+
+  next.reset();
+  next.enabled = true;
+  next.setEffectiveTimeScale(1);
+  next.setEffectiveWeight(1);
+  if (state.activeAction) {
+    next.fadeIn(fade).play();
+    state.activeAction.fadeOut(fade);
+  } else {
+    next.play();
+  }
+
+  state.activeAction = next;
+}
+
+function addPiMark(root) {
+  const badgeCanvas = document.createElement('canvas');
+  badgeCanvas.width = 256;
+  badgeCanvas.height = 192;
+  const context = badgeCanvas.getContext('2d');
   if (!context) return;
 
-  context.clearRect(0, 0, markCanvas.width, markCanvas.height);
+  context.clearRect(0, 0, badgeCanvas.width, badgeCanvas.height);
   context.fillStyle = '#202a31';
   context.font = 'bold 154px Georgia, serif';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.fillText('π', 128, 99);
 
-  const texture = new THREE.CanvasTexture(markCanvas);
+  const texture = new THREE.CanvasTexture(badgeCanvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   const badge = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.19, 0.145),
+    new THREE.PlaneGeometry(0.2, 0.15),
     new THREE.MeshBasicMaterial({
       map: texture,
       transparent: true,
@@ -124,9 +108,14 @@ function addPiMark(hero) {
     })
   );
   badge.name = 'AlgebraPiShirtMark';
-  badge.position.set(0, (hero.height || 1.75) * 0.57, 0.155);
+  badge.position.set(0, 1.62, 0.245);
   badge.renderOrder = 5;
-  hero.scene.add(badge);
+  root.add(badge);
+}
+
+function findClip(animations, key) {
+  const exact = animations.find(clip => clip.name.toLowerCase() === key);
+  return exact || animations.find(clip => clip.name.toLowerCase().includes(key));
 }
 
 async function initialize() {
@@ -135,48 +124,76 @@ async function initialize() {
 
   state.initializing = (async () => {
     createRenderer();
-    notify('در حال ساخت شخصیت سه‌بعدی واقعی…');
+    notify('در حال دریافت مدل سه‌بعدی قهرمان…');
 
-    const hero = await createCharacter(heroDefinition, {
-      animations: ['idle', 'walk', 'run', 'jump'],
-      detail: 'low',
-      rootMotion: false,
-      colors: {
-        top: '#f2efe8',
-        jacket: '#c52e33',
-        bottom: '#263b52',
-        shoes: '#ecece7',
-        carry: '#26394b'
-      },
-      onProgress(label, fraction) {
-        if (fraction >= 1) {
-          const loadingText = document.getElementById('loadText');
-          if (loadingText && !document.getElementById('loading')?.classList.contains('hidden')) {
-            loadingText.textContent = 'آماده‌سازی شخصیت سه‌بعدی';
-          }
-        }
+    const loader = new GLTFLoader();
+    const gltf = await loader.loadAsync(modelUrl);
+    if (!gltf.scene) throw new Error('فایل GLB صحنه سه‌بعدی ندارد.');
+
+    gltf.scene.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(gltf.scene);
+    const size = bounds.getSize(new THREE.Vector3());
+    const modelHeight = size.y;
+    if (!Number.isFinite(modelHeight) || modelHeight < 0.5) {
+      throw new Error('ابعاد مدل GLB نامعتبر است.');
+    }
+
+    const targetHeight = 2.58;
+    const scale = targetHeight / modelHeight;
+    const root = new THREE.Group();
+    gltf.scene.scale.setScalar(scale);
+    gltf.scene.position.set(
+      -((bounds.min.x + bounds.max.x) * 0.5) * scale,
+      -bounds.min.y * scale,
+      -((bounds.min.z + bounds.max.z) * 0.5) * scale
+    );
+    root.add(gltf.scene);
+    addPiMark(root);
+    state.scene.add(root);
+
+    state.root = root;
+    state.mixer = new THREE.AnimationMixer(root);
+
+    const map = {
+      idle: findClip(gltf.animations, 'idle'),
+      walk: findClip(gltf.animations, 'walk'),
+      run: findClip(gltf.animations, 'run'),
+      jump: findClip(gltf.animations, 'jump')
+    };
+
+    for (const [name, clip] of Object.entries(map)) {
+      if (!clip) continue;
+      const action = state.mixer.clipAction(clip);
+      if (name === 'jump') {
+        action.setLoop(THREE.LoopOnce, 1);
+        action.clampWhenFinished = true;
+      } else {
+        action.setLoop(THREE.LoopRepeat, Infinity);
       }
-    });
+      state.clips.set(name, action);
+    }
 
-    state.hero = hero;
-    hero.scene.scale.setScalar(2.62 / (hero.height || 1.75));
-    state.scene.add(hero.scene);
-    addPiMark(hero);
+    if (!state.clips.size) {
+      throw new Error('هیچ انیمیشنی داخل فایل GLB پیدا نشد.');
+    }
 
-    state.mixer = new THREE.AnimationMixer(hero.scene);
-    state.locomotion = hero.locomotion(state.mixer);
-    state.locomotion.speed = 0;
-    state.jumpAction = state.mixer.clipAction(hero.clip('jump'));
+    if (!state.clips.has('idle') && gltf.animations[0]) {
+      const idle = state.mixer.clipAction(gltf.animations[0]);
+      idle.setLoop(THREE.LoopRepeat, Infinity);
+      state.clips.set('idle', idle);
+    }
+
+    setAction('idle', 0);
     state.ready = true;
-
-    notify('شخصیت سه‌بعدی واقعی آماده شد.');
+    state.error = null;
+    notify('مدل سه‌بعدی واقعی قهرمان بارگذاری شد.');
     return true;
   })().catch(error => {
     state.error = error;
     state.ready = false;
-    console.error('Ara 3D hero could not be initialized:', error);
     state.initializing = null;
-    notify('بارگذاری مدل سه‌بعدی ناموفق بود: ' + String(error?.message || error).slice(0, 110));
+    console.error('Hero GLB loading failed:', error);
+    notify('مدل سه‌بعدی بارگذاری نشد: ' + String(error?.message || error).slice(0, 120));
     return false;
   });
 
@@ -196,12 +213,13 @@ function render({ player, viewMatrix, projectionMatrix, canvas = gameCanvas }) {
 
   resizeRenderer(canvas);
   const now = performance.now();
-  const delta = state.lastFrame ? Math.min(0.05, Math.max(0, (now - state.lastFrame) / 1000)) : 0;
+  const delta = state.lastFrame
+    ? Math.min(0.05, Math.max(0, (now - state.lastFrame) / 1000))
+    : 0;
   state.lastFrame = now;
 
-  const hero = state.hero;
-  hero.scene.position.set(player.x || 0, player.y || 0, player.z || 0);
-  hero.scene.rotation.set(0, player.yaw || 0, 0);
+  state.root.position.set(player.x || 0, player.y || 0, player.z || 0);
+  state.root.rotation.set(0, player.yaw || 0, 0);
 
   const cameraWorld = new THREE.Matrix4().fromArray(viewMatrix).invert();
   state.camera.matrix.copy(cameraWorld);
@@ -214,30 +232,29 @@ function render({ player, viewMatrix, projectionMatrix, canvas = gameCanvas }) {
     || (Number.isFinite(player.vy) && player.vy > 0.05);
 
   if (airborne && !state.airborne) {
-    state.locomotion.stop();
-    state.jumpAction.reset();
-    state.jumpAction.setLoop(THREE.LoopOnce, 1);
-    state.jumpAction.clampWhenFinished = true;
-    state.jumpAction.fadeIn(0.1).play();
-  } else if (!airborne && state.airborne) {
-    state.jumpAction.fadeOut(0.1);
-    state.locomotion = hero.locomotion(state.mixer);
-  }
-
-  if (!airborne) {
-    if (player.isMoving) {
-      state.locomotion.speed = player.isRunning
-        ? state.locomotion.runSpeed * 1.05
-        : state.locomotion.walkSpeed * 0.9;
-    } else {
-      state.locomotion.speed = 0;
+    if (state.clips.has('jump')) setAction('jump', 0.08);
+  } else if (!airborne) {
+    const wanted = player.isMoving
+      ? (player.isRunning ? 'run' : 'walk')
+      : 'idle';
+    if (wanted !== state.activeName) {
+      setAction(wanted);
+      state.activeName = wanted;
     }
   }
-  state.airborne = airborne;
 
+  if (!airborne && state.airborne) {
+    state.activeName = '';
+    const wanted = player.isMoving
+      ? (player.isRunning ? 'run' : 'walk')
+      : 'idle';
+    setAction(wanted, 0.12);
+    state.activeName = wanted;
+  }
+
+  state.airborne = airborne;
   state.mixer.update(delta);
-  hero.update(delta);
-  hero.scene.updateMatrixWorld(true);
+  state.root.updateMatrixWorld(true);
   state.renderer.render(state.scene, state.camera);
 }
 
@@ -248,4 +265,6 @@ window.AlgebraRealHero = {
   render
 };
 
-if (window.AlgebraGameAPI && window.AlgebraGameAPI.isStarted()) initialize();
+if (window.AlgebraGameAPI && window.AlgebraGameAPI.isStarted()) {
+  initialize();
+}
