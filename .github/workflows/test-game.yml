@@ -1,0 +1,32 @@
+name: Validate game source and Three.js world
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'game.js'
+      - 'hero-3d.mjs'
+      - 'world-scene-3d.mjs'
+      - 'tests/**'
+      - '.github/workflows/test-game.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check game.js
+          node --check hero-3d.mjs
+          node --check world-scene-3d.mjs
+      - name: Run game tests
+        run: node --test tests/*.test.js

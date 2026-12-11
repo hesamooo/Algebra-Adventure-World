@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { createWorld3D } from './world-scene-3d.mjs';
 
 const overlayCanvas = document.getElementById('heroCanvas');
 const gameCanvas = document.getElementById('gameCanvas');
@@ -7,6 +8,10 @@ const modelUrl = new URL('./assets/hero/Algebra_Hero.glb', import.meta.url).href
 
 const state = {
   ready: false,
+  worldReady: false,
+  world3D: null,
+  fallbackRoot: null,
+  lastWorldSync: 0,
   initializing: null,
   error: null,
   renderer: null,
@@ -33,26 +38,39 @@ function createRenderer() {
 
   const renderer = new THREE.WebGLRenderer({
     canvas: overlayCanvas,
-    alpha: true,
+    alpha: false,
     antialias: true,
-    premultipliedAlpha: false,
     powerPreference: 'high-performance'
   });
   renderer.setPixelRatio(1);
-  renderer.setClearColor(0x000000, 0);
+  renderer.setClearColor(0x9fc9dc, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.08;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x554435, 2.0));
+  scene.background = new THREE.Color(0x9fc9dc);
+  scene.fog = new THREE.Fog(0xaac3b2, 105, 245);
+  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x596247, 1.8));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.42));
 
-  const key = new THREE.DirectionalLight(0xffffff, 2.6);
-  key.position.set(-4, 8, 6);
+  const key = new THREE.DirectionalLight(0xfff1d7, 3.1);
+  key.position.set(-42, 75, 38);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.left = -125;
+  key.shadow.camera.right = 125;
+  key.shadow.camera.top = 125;
+  key.shadow.camera.bottom = -125;
+  key.shadow.camera.near = 1;
+  key.shadow.camera.far = 260;
+  key.shadow.bias = -0.00018;
   scene.add(key);
 
-  const fill = new THREE.DirectionalLight(0xb8e8ff, 0.8);
-  fill.position.set(4, 3, -5);
+  const fill = new THREE.DirectionalLight(0xb8e8ff, 0.72);
+  fill.position.set(48, 24, -55);
   scene.add(fill);
 
   const camera = new THREE.Camera();
@@ -124,7 +142,16 @@ async function initialize() {
 
   state.initializing = (async () => {
     createRenderer();
-    notify('در حال دریافت مدل سه‌بعدی قهرمان…');
+    state.world3D = createWorld3D(THREE, state.scene, () => {
+      const api = window.AlgebraGameAPI;
+      return api && typeof api.getSceneData === 'function' ? api.getSceneData() : {};
+    });
+    state.world3D.sync();
+    state.fallbackRoot = state.world3D.makeFallbackHero();
+    state.scene.add(state.fallbackRoot);
+    state.worldReady = true;
+    state.lastWorldSync = performance.now();
+    notify('جهان کامل بازی با موتور Three.js آماده شد؛ در حال دریافت قهرمان…');
 
     const loader = new GLTFLoader();
     const gltf = await loader.loadAsync(modelUrl);
@@ -149,6 +176,10 @@ async function initialize() {
     );
     root.add(gltf.scene);
     addPiMark(root);
+    if (state.fallbackRoot) {
+      state.scene.remove(state.fallbackRoot);
+      state.fallbackRoot = null;
+    }
     state.scene.add(root);
 
     state.root = root;
@@ -209,7 +240,7 @@ function resizeRenderer(sourceCanvas) {
 }
 
 function render({ player, viewMatrix, projectionMatrix, canvas = gameCanvas }) {
-  if (!state.ready || !state.renderer || !player) return;
+  if (!state.worldReady || !state.renderer || !player) return;
 
   resizeRenderer(canvas);
   const now = performance.now();
@@ -218,8 +249,12 @@ function render({ player, viewMatrix, projectionMatrix, canvas = gameCanvas }) {
     : 0;
   state.lastFrame = now;
 
-  state.root.position.set(player.x || 0, player.y || 0, player.z || 0);
-  state.root.rotation.set(0, player.yaw || 0, 0);
+  if (state.root) {
+    state.root.position.set(player.x || 0, player.y || 0, player.z || 0);
+    state.root.rotation.set(0, player.yaw || 0, 0);
+  } else if (state.fallbackRoot && state.world3D) {
+    state.world3D.updateFallback(state.fallbackRoot, player);
+  }
 
   const cameraWorld = new THREE.Matrix4().fromArray(viewMatrix).invert();
   state.camera.matrix.copy(cameraWorld);
@@ -228,38 +263,50 @@ function render({ player, viewMatrix, projectionMatrix, canvas = gameCanvas }) {
   state.camera.projectionMatrix.fromArray(projectionMatrix);
   state.camera.projectionMatrixInverse.copy(state.camera.projectionMatrix).invert();
 
-  const airborne = (Number.isFinite(player.y) && player.y > 0.05)
-    || (Number.isFinite(player.vy) && player.vy > 0.05);
+  if (state.world3D) {
+    if (now - state.lastWorldSync > 350) {
+      state.world3D.sync();
+      state.lastWorldSync = now;
+    }
+    state.world3D.update(now / 1000);
+  }
 
-  if (airborne && !state.airborne) {
-    if (state.clips.has('jump')) setAction('jump', 0.08);
-  } else if (!airborne) {
-    const wanted = player.isMoving
-      ? (player.isRunning ? 'run' : 'walk')
-      : 'idle';
-    if (wanted !== state.activeName) {
-      setAction(wanted);
+  if (state.root && state.mixer) {
+    const airborne = (Number.isFinite(player.y) && player.y > 0.05)
+      || (Number.isFinite(player.vy) && player.vy > 0.05);
+
+    if (airborne && !state.airborne) {
+      if (state.clips.has('jump')) setAction('jump', 0.08);
+    } else if (!airborne) {
+      const wanted = player.isMoving
+        ? (player.isRunning ? 'run' : 'walk')
+        : 'idle';
+      if (wanted !== state.activeName) {
+        setAction(wanted);
+        state.activeName = wanted;
+      }
+    }
+
+    if (!airborne && state.airborne) {
+      state.activeName = '';
+      const wanted = player.isMoving
+        ? (player.isRunning ? 'run' : 'walk')
+        : 'idle';
+      setAction(wanted, 0.12);
       state.activeName = wanted;
     }
+
+    state.airborne = airborne;
+    state.mixer.update(delta);
+    state.root.updateMatrixWorld(true);
   }
 
-  if (!airborne && state.airborne) {
-    state.activeName = '';
-    const wanted = player.isMoving
-      ? (player.isRunning ? 'run' : 'walk')
-      : 'idle';
-    setAction(wanted, 0.12);
-    state.activeName = wanted;
-  }
-
-  state.airborne = airborne;
-  state.mixer.update(delta);
-  state.root.updateMatrixWorld(true);
   state.renderer.render(state.scene, state.camera);
 }
 
 window.AlgebraRealHero = {
   get ready() { return state.ready; },
+  get worldReady() { return state.worldReady; },
   get error() { return state.error; },
   initialize,
   render

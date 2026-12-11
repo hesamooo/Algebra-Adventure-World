@@ -6,6 +6,7 @@ on:
     paths:
       - 'hero.character.json'
       - 'hero-3d.mjs'
+      - 'world-scene-3d.mjs'
       - 'scripts/check-hero-glb.mjs'
       - '.github/workflows/build-hero.yml'
 
