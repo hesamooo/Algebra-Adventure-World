@@ -230,7 +230,7 @@
     const root = $("#rulesContent");
     let html = "";
     chapters.forEach(ch => {
-      html += "<section class='rule-chapter'><h3>" + ch.icon + " فصل " + toFa(ch.id) + ": " + ch.title + "</h3>";
+      html += "<section class='rule-chapter'><h3>" + ch.icon + " " + (ch.label || ("فصل " + toFa(ch.id))) + ": " + ch.title + "</h3>";
       ch.lessons.forEach(ls => {
         html += "<div class='rule-row' data-rule-lesson='" + ls.id + "'><b>" + toFa(ls.id) + "</b><span><strong>" + ls.title + ":</strong> " + ls.rule + "</span></div>";
       });
