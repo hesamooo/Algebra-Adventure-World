@@ -11,13 +11,13 @@ const game = fs.readFileSync(path.join(root, 'game.js'), 'utf8');
 
 test('the Ara hero renderer is layered over the existing game canvas', () => {
   assert.match(html, /<canvas id="heroCanvas"/);
-  assert.match(html, /hero-3d\.js/);
+  assert.match(html, /hero-3d\.mjs/);
   assert.match(game, /AlgebraRealHero\.render\(\{player,viewMatrix:view,projectionMatrix:proj,canvas\}\)/);
   assert.match(game, /AlgebraRealHero\.ready/);
 });
 
 test('the live hero uses Ara 3D Gen with a realistic rig and focused animations', () => {
-  const source = fs.readFileSync(path.join(root, 'hero-3d.js'), 'utf8');
+  const source = fs.readFileSync(path.join(root, 'hero-3d.mjs'), 'utf8');
   assert.match(source, /ara3d@0\.20\.0/);
   assert.match(source, /createCharacter/);
   assert.match(source, /The Adventurer/);

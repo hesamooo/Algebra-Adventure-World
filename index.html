@@ -7,6 +7,7 @@
 </head>
 <body>
 <canvas id="gameCanvas" aria-label="جهان سه بعدی بازی قهرمان جبر"></canvas>
+<canvas id="heroCanvas" aria-hidden="true"></canvas>
 <div id="loading" class="screen"><div class="load-card"><div class="logo">∑</div><h1>قهرمان جبر</h1><p>در حال آماده‌سازی شهر، بافت‌های گرافیکی و صداها…</p><div class="progress"><span id="loadBar"></span></div><small id="loadText">آماده‌سازی موتور سه‌بعدی</small></div></div>
 <div id="startScreen" class="screen hidden"><div class="start-card"><div class="logo">∑</div><div class="eyebrow">OPEN WORLD • LEARN BY DOING</div><h1>قهرمان جبر</h1><h2>شهر بزرگ ماجراجویی ریاضی</h2><p>در شهری آزاد حرکت کن، با متخصصان گفت‌وگو کن، معماهای واقعی را حل کن و تغییرات را در جهان بازی ببین.</p><div class="start-grid"><div><b>۸</b><span>منطقه تخصصی</span></div><div><b>۴۰</b><span>مرحله داستانی</span></div><div><b>۱۲</b><span>مأموریت جانبی</span></div><div><b>۵۲+</b><span>چالش جبر</span></div></div><label>نام قهرمان<input id="heroName" maxlength="18" value="قهرمان"></label><div class="start-actions"><button id="newGame" class="primary">شروع ماجراجویی</button><button id="continueGame" class="secondary">ادامه بازی ذخیره‌شده</button><a class="academy-link" href="academy.html">آموزش کامل ۸۷ مبحث</a></div><p class="tiny">برای تجربه بهتر از رایانه و مرورگر Chrome یا Edge استفاده کن. اجرای آفلاین امکان‌پذیر است.</p></div></div>
 <header id="hud" class="hidden">
@@ -22,4 +23,6 @@
 <div id="dialogShade" class="hidden"><section id="dialog" class="dialog"><button id="closeDialog" class="close">×</button><div id="dialogContent"></div></section></div>
 <footer id="controls" class="hidden"><span><kbd>W A S D</kbd> حرکت</span><span><kbd>Shift</kbd> دویدن</span><span><kbd>Mouse</kbd> چرخش دوربین</span><span><kbd>E</kbd> تعامل</span><span><kbd>Space</kbd> پرش</span><span><kbd>M</kbd> نقشه</span><span><kbd>Esc</kbd> توقف</span></footer>
 <script src="data.js"></script><script src="academy-data.js"></script><script src="render-geometry.js"></script><script src="world-environment.js"></script><script src="character-model.js"></script><script src="game.js"></script><script src="world-mode.js"></script><script src="study-tools.js"></script>
+<script type="importmap">{"imports":{"three":"https://esm.sh/three@0.186.1"}}</script>
+<script type="module" src="hero-3d.mjs"></script>
 </body></html>
