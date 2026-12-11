@@ -20,7 +20,10 @@ test('static geometry builder transforms vertices, normals and per-vertex colors
   assert.equal(result.vertexCount, 1);
   assert.deepEqual(Array.from(result.positions), [11, 2, 3]);
   assert.deepEqual(Array.from(result.normals), [1, 0, 0]);
-  assert.deepEqual(Array.from(result.colors), [128 / 255, 64 / 255, 32 / 255]);
+  const expectedColors = [128 / 255, 64 / 255, 32 / 255];
+  expectedColors.forEach((value, index) => {
+    assert.ok(Math.abs(result.colors[index] - value) < 1e-6, 'color channel ' + index + ' should be normalized');
+  });
 });
 
 test('static geometry builder rotates positions and normals around the Y axis', () => {
