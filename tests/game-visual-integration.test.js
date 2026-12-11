@@ -26,7 +26,7 @@ test('existing WebGL game calls the additive environment and character layers', 
   assert.match(game, /AlgebraCharacter\.drawCharacter\(\{box\},player/);
   assert.match(game, /player\.isMoving=!!\(dx\|\|dz\)/);
   assert.match(game, /player\.isRunning=player\.isMoving/);
-  assert.match(game, /jumping: Number\.isFinite\(actor\.y\) && actor\.y > 0\.05/);
+  assert.match(character, /jumping: Number\.isFinite\(actor\.y\) && actor\.y > 0\.05/);
 });
 
 test('three-axis character articulation does not remove legacy yaw-only world rotations', () => {
