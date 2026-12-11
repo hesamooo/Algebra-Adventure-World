@@ -11,23 +11,25 @@
     const time = Number.isFinite(state.time) ? state.time : 0;
     const moving = state.moving === true;
     const running = state.running === true;
+    const jumping = state.jumping === true;
     const stride = moving ? (running ? 0.72 : 0.46) : 0;
     const swing = Math.sin(phase) * stride;
-    const leftLeg = swing === 0 ? 0 : swing;
-    const rightLeg = swing === 0 ? 0 : -swing;
-    const leftArm = swing === 0 ? 0 : -swing * 0.78;
-    const rightArm = swing === 0 ? 0 : swing * 0.78;
+    const leftLeg = jumping ? -0.24 : (swing === 0 ? 0 : swing);
+    const rightLeg = jumping ? 0.24 : (swing === 0 ? 0 : -swing);
+    const leftArm = jumping ? -0.56 : (swing === 0 ? 0 : -swing * 0.78);
+    const rightArm = jumping ? 0.56 : (swing === 0 ? 0 : swing * 0.78);
 
     return {
       leftLeg,
       rightLeg,
       leftArm,
       rightArm,
-      bodyBob: moving
+      jumping,
+      bodyBob: jumping ? 0.06 : (moving
         ? Math.abs(Math.sin(phase * 2)) * (running ? 0.075 : 0.035)
-        : Math.max(0, Math.sin(time * 1.7)) * 0.018,
-      torsoLean: moving ? (running ? 0.13 : 0.055) : 0,
-      headTilt: moving ? -swing * 0.07 : 0
+        : Math.max(0, Math.sin(time * 1.7)) * 0.018),
+      torsoLean: jumping ? -0.08 : (moving ? (running ? 0.13 : 0.055) : 0),
+      headTilt: jumping ? -0.06 : (moving ? -swing * 0.07 : 0)
     };
   }
 
@@ -44,6 +46,7 @@
       walkPhase: Number.isFinite(actor.walk) ? actor.walk : 0,
       moving: actor.isMoving === true,
       running: actor.isRunning === true,
+      jumping: Number.isFinite(actor.y) && actor.y > 0.05,
       time: Number.isFinite(time) ? time : 0
     });
     const bodyY = pose.bodyBob;
