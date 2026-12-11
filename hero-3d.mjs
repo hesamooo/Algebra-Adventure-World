@@ -26,6 +26,7 @@ const heroDefinition = {
   params: {
     name: 'قهرمان جبر',
     ageYears: 24,
+    outfit: 'none',
     gender: 1,
     muscle: 0.46,
     weight: 0.48,
@@ -35,14 +36,15 @@ const heroDefinition = {
     bottom: 'cargo_pants',
     shoes: 'sneakers',
     hair: 'short02',
-    hairTint: '#777777',
+    hairTint: '#30241b',
+    hairColor: '#30241b',
     carry: 'backpack',
     accessories: ['watch'],
     garmentStyles: {
-      oversized_tee: { pattern: 'solid', color: '#f2efe8' },
+      oversized_tee: { pattern: 'jersey', color: '#f2efe8' },
       racing_jacket: { pattern: 'solid', color: '#c52e33', color2: '#8f2026' },
       cargo_pants: { pattern: 'solid', color: '#263b52' },
-      sneakers: { pattern: 'solid', color: '#ecece7', color2: '#c83b37' },
+      sneakers: { pattern: 'nappa', color: '#ecece7', color2: '#c83b37' },
       backpack: { pattern: 'solid', color: '#26394b' },
       watch: { pattern: 'solid', color: '#31b9c7' }
     },
@@ -224,7 +226,7 @@ function render({ player, viewMatrix, projectionMatrix, canvas = gameCanvas }) {
   if (!airborne) {
     if (player.isMoving) {
       state.locomotion.speed = player.isRunning
-        ? state.locomotion.runSpeed
+        ? state.locomotion.runSpeed * 1.05
         : state.locomotion.walkSpeed * 0.9;
     } else {
       state.locomotion.speed = 0;

@@ -21,6 +21,10 @@ test('the live hero uses Ara 3D Gen with a realistic rig and focused animations'
   assert.match(source, /ara3d@0\.20\.0/);
   assert.match(source, /createCharacter/);
   assert.match(source, /The Adventurer/);
+  assert.match(source, /outfit: 'none'/);
+  assert.match(source, /ageYears: 24/);
+  assert.match(source, /pattern: 'jersey'/);
+  assert.match(source, /pattern: 'nappa'/);
   assert.match(source, /racing_jacket/);
   assert.match(source, /oversized_tee/);
   assert.match(source, /cargo_pants/);
