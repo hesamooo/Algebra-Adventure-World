@@ -11,7 +11,7 @@ if (!gl) {
 }
 const questLines = window.QUEST_LINES || [];
 const sideQuests = window.SIDE_QUESTS || [];
-let player = {x:0,z:13,y:0,vy:0,walk:0,name:'قهرمان'};
+let player = {x:0,z:13,y:0,vy:0,walk:0,yaw:0,isMoving:false,isRunning:false,name:'قهرمان'};
 let cameraYaw = 0, cameraPitch = .34, cameraDistance = 15, dragging = false, pointer = {x:0,y:0};
 let keys = {}, lastTime = 0, started = false, paused = false, activeNpc = null, activeSide = null;
 let animationFrameId = null, lastHudUpdate = 0, lastFrameAt = 0;
@@ -61,9 +61,14 @@ function lookAt(eye,target){
  const z=norm(sub(eye,target)),x=norm(cross([0,1,0],z)),y=cross(z,x);
  return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]),-(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]),-(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]),1]);
 }
-function model(x,y,z,sx,sy,sz,ry){
- const c=Math.cos(ry||0),s=Math.sin(ry||0);
- modelMatrix.set([c*sx,0,-s*sx,0,0,sy,0,0,s*sz,0,c*sz,0,x,y,z,1]);
+function model(x,y,z,sx,sy,sz,rotation){
+ const r=typeof rotation==='number'?{ry:rotation}:(rotation||{});
+ const rx=Number.isFinite(r.rx)?r.rx:0, ry=Number.isFinite(r.ry)?r.ry:0, rz=Number.isFinite(r.rz)?r.rz:0;
+ const cx=Math.cos(rx),sxr=Math.sin(rx),cy=Math.cos(ry),syr=Math.sin(ry),cz=Math.cos(rz),szr=Math.sin(rz);
+ const m00=cy*cz+syr*sxr*szr,m01=-cy*szr+syr*sxr*cz,m02=syr*cx;
+ const m10=cx*szr,m11=cx*cz,m12=-sxr;
+ const m20=-syr*cz+cy*sxr*szr,m21=syr*szr+cy*sxr*cz,m22=cy*cx;
+ modelMatrix.set([m00*sx,m10*sx,m20*sx,0,m01*sy,m11*sy,m21*sy,0,m02*sz,m12*sz,m22*sz,0,x,y,z,1]);
  return modelMatrix;
 }
 function color(hex){
@@ -156,6 +161,9 @@ function buildWorld(){
  for(let x=-82;x<=-50;x+=8){add(x,1,-66,5,2,4,'#a67b4c');add(x,2.2,-66,5,.3,4,'#c58a4d');}
  // Mine
  add(66,.8,-66,30,1.6,25,'#786e62');add(66,4,-78,16,7,2,'#554c45');add(66,2,-77,6,3,.3,'#282e30');
+ if(window.AlgebraWorldEnvironment&&typeof window.AlgebraWorldEnvironment.decorateWorld==='function'){
+  window.AlgebraWorldEnvironment.decorateWorld({add,tree});
+ }
 }
 function addNpcs(){
  npcs=questLines.map(q=>({id:q.id,name:q.npc,role:q.role,district:q.district,x:q.pos[0],z:q.pos[1]-6,color:q.color,icon:q.icon}));
@@ -207,7 +215,8 @@ function render(){
  drawDynamic();
  if(window.AlgebraWorldScene&&typeof window.AlgebraWorldScene.draw==='function')window.AlgebraWorldScene.draw({box,player,save});
  npcs.forEach(n=>{drawPerson(n.x,n.z,n.color,performance.now()*.002+n.x,false);box(n.x,3.2,n.z,.7,.13,.7,n.color);});
- drawPerson(player.x,player.z,'#da9f4f',player.walk,true);
+ if(window.AlgebraCharacter&&typeof window.AlgebraCharacter.drawCharacter==='function')window.AlgebraCharacter.drawCharacter({box},player,performance.now()/1000);
+ else drawPerson(player.x,player.z,'#da9f4f',player.walk,true);
  drawMiniMap();
 }
 function fa(v){return String(v).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);}
@@ -308,8 +317,10 @@ function closeUI(){if(!$('#dialogShade').classList.contains('hidden')){$('#dialo
 function update(dt){
  if(!started||paused)return;
  let dx=0,dz=0;if(keys.KeyW||keys.ArrowUp)dz-=1;if(keys.KeyS||keys.ArrowDown)dz+=1;if(keys.KeyA||keys.ArrowLeft)dx-=1;if(keys.KeyD||keys.ArrowRight)dx+=1;
- if(dx||dz){const l=Math.hypot(dx,dz);dx/=l;dz/=l;const angle=Math.atan2(dx,dz)+cameraYaw;let speed=keys.ShiftLeft||keys.ShiftRight?15:8;
-  player.x+=Math.sin(angle)*speed*dt;player.z+=Math.cos(angle)*speed*dt;player.walk+=dt*10;player.yaw=angle;
+ player.isMoving=!!(dx||dz);
+ player.isRunning=player.isMoving&&(keys.ShiftLeft||keys.ShiftRight);
+ if(player.isMoving){const l=Math.hypot(dx,dz);dx/=l;dz/=l;const angle=Math.atan2(dx,dz)+cameraYaw;let speed=player.isRunning?15:8;
+  player.x+=Math.sin(angle)*speed*dt;player.z+=Math.cos(angle)*speed*dt;player.walk+=dt*(player.isRunning?14:10);player.yaw=angle;
  }
  if(player.y>0||player.vy>0){player.vy-=22*dt;player.y+=player.vy*dt;if(player.y<0){player.y=0;player.vy=0;}}
  player.x=Math.max(-108,Math.min(108,player.x));player.z=Math.max(-108,Math.min(108,player.z));
