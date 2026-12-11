@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createCharacter } from 'https://esm.sh/ara3d@0.20.0?external=three';
+import { createCharacter } from 'https://esm.sh/ara3d@0.28.0?external=three';
 
 const overlayCanvas = document.getElementById('heroCanvas');
 const gameCanvas = document.getElementById('gameCanvas');
@@ -175,7 +175,8 @@ async function initialize() {
     state.error = error;
     state.ready = false;
     console.error('Ara 3D hero could not be initialized:', error);
-    notify('بارگذاری مدل سه‌بعدی ممکن نشد؛ شخصیت جایگزین فعال است.');
+    state.initializing = null;
+    notify('بارگذاری مدل سه‌بعدی ناموفق بود: ' + String(error?.message || error).slice(0, 110));
     return false;
   });
 
