@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101d26">
+  <title>آکادمی جامع جبر | قهرمان جبر</title>
+  <link rel="stylesheet" href="academy.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" title="بازگشت به شهر سه‌بعدی">
+      <span class="brand-mark">∑</span>
+      <span><b>قهرمان جبر</b><small>آکادمی جامع</small></span>
+    </a>
+    <div class="top-actions">
+      <span class="save-state" id="saveState">پیشرفت روی همین دستگاه ذخیره می‌شود</span>
+      <button class="quiet-btn" id="rulesBtn" type="button">دفترچه قواعد</button>
+      <a class="city-link" href="index.html">بازگشت به شهر سه‌بعدی ↗</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow">BEGINNING & INTERMEDIATE ALGEBRA</div>
+      <h1>از عددهای ساده تا دنیای توابع</h1>
+      <p>هر مفهوم را یاد بگیر، مثال را دنبال کن و با حل یک مسئله واقعی مرحله را کامل کن. پاسخ‌ها و راه‌حل‌ها مرحله‌به‌مرحله در اختیارت هستند.</p>
+      <div class="hero-tags"><span>۱۱ فصل</span><span>۷۷ مبحث</span><span>یادگیری مسئله‌محور</span><span>بدون نیاز به اینترنت پس از بارگذاری</span></div>
+    </div>
+    <div class="progress-card">
+      <div class="progress-heading"><span>پیشرفت کل مسیر</span><b id="overallPercent">۰٪</b></div>
+      <div class="progress-track"><i id="overallBar"></i></div>
+      <div class="progress-stats">
+        <div><b id="completedCount">۰</b><span>مبحث تکمیل‌شده</span></div>
+        <div><b id="xpCount">۰</b><span>امتیاز تجربه</span></div>
+        <div><b id="levelCount">۱</b><span>سطح قهرمان</span></div>
+      </div>
+    </div>
+  </section>
+
+  <main class="workspace">
+    <aside class="curriculum">
+      <div class="curriculum-head">
+        <div><span class="eyebrow">نقشه یادگیری</span><h2>فصل‌ها و مأموریت‌ها</h2></div>
+        <span class="count-pill" id="curriculumCount">۷۷</span>
+      </div>
+      <label class="search-wrap">
+        <span>⌕</span>
+        <input id="searchLessons" type="search" placeholder="جست‌وجوی مبحث..." autocomplete="off">
+      </label>
+      <div id="chapterList" class="chapter-list"></div>
+      <div class="side-tools">
+        <button id="randomLesson" type="button">🎲 یک مأموریت تصادفی</button>
+        <button id="reviewMistakes" type="button">↻ مرور مبحث‌های اشتباه</button>
+        <button id="resetProgress" type="button" class="danger-quiet">پاک‌کردن پیشرفت ذخیره‌شده</button>
+      </div>
+    </aside>
+
+    <section class="lesson-area" id="lessonArea">
+      <div class="lesson-topline">
+        <div id="breadcrumb">فصل صفر / پیش‌جبر</div>
+        <div class="lesson-status" id="lessonStatus">در انتظار شروع</div>
+      </div>
+      <div class="lesson-heading">
+        <div class="lesson-icon" id="lessonIcon">🧭</div>
+        <div>
+          <div class="lesson-number" id="lessonNumber">مبحث ۰.۱</div>
+          <h2 id="lessonTitle">اعداد صحیح</h2>
+          <p id="chapterIntro">پایه‌های محاسبه را محکم کن.</p>
+        </div>
+      </div>
+
+      <article class="learning-card concept-card">
+        <div class="section-label"><span class="label-icon">ف</span><span>مفهوم این مبحث</span></div>
+        <p id="conceptText"></p>
+        <div class="rule-box"><b>قاعده کلیدی</b><p id="ruleText"></p></div>
+      </article>
+
+      <article class="learning-card example-card">
+        <div class="section-label"><span class="label-icon">✓</span><span>مثال آموزشی</span></div>
+        <p id="exampleText"></p>
+        <button id="toggleExample" class="text-btn" type="button">نمایش / پنهان‌کردن مثال</button>
+      </article>
+
+      <article class="mission-card">
+        <div class="mission-head"><span class="mission-symbol">⚑</span><div><span class="eyebrow">مأموریت داستانی</span><h3 id="missionTitle">چالش شهر</h3></div><span class="mission-xp">+۲۵ XP</span></div>
+        <p id="missionText"></p>
+        <div class="question-box">
+          <div class="question-label">مسئله تو</div>
+          <p id="questionText"></p>
+          <form id="answerForm">
+            <label for="answerInput">پاسخ خود را بنویس</label>
+            <div class="answer-row">
+              <input id="answerInput" type="text" inputmode="text" autocomplete="off" placeholder="پاسخ..." aria-describedby="answerFeedback">
+              <button id="checkAnswer" class="primary-btn" type="submit">بررسی پاسخ</button>
+            </div>
+          </form>
+          <div id="answerFeedback" class="feedback" aria-live="polite"></div>
+          <div class="question-actions">
+            <button type="button" id="hintBtn" class="outline-btn">راهنمایی</button>
+            <button type="button" id="solutionBtn" class="outline-btn">راه‌حل مرحله‌به‌مرحله</button>
+            <button type="button" id="retryBtn" class="text-btn">شروع دوباره این مسئله</button>
+          </div>
+          <div id="hintPanel" class="hint-panel hidden"></div>
+          <div id="solutionPanel" class="solution-panel hidden"></div>
+        </div>
+      </article>
+
+      <div class="lesson-footer">
+        <button id="previousLesson" class="outline-btn" type="button">← مبحث قبلی</button>
+        <div class="footer-progress"><span id="chapterProgressText">پیشرفت فصل: ۰ از ۴</span><div class="mini-track"><i id="chapterProgressBar"></i></div></div>
+        <button id="nextLesson" class="primary-btn" type="button">مبحث بعدی ←</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="source-footer">
+    <div><b>منبع آموزشی:</b> Beginning and Intermediate Algebra، نوشته Tyler Wallace، سال ۲۰۱۰.</div>
+    <div>این آکادمی، بازنویسی آموزشی فارسیِ مفاهیم ۷۷ بخش کتاب است و متن کتاب را جایگزین نمی‌کند.</div>
+    <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">مجوز منبع: Creative Commons Attribution 3.0 (CC BY 3.0)</a>
+  </footer>
+
+  <div id="rulesModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="modal-card">
+      <button id="closeRules" class="modal-close" type="button" aria-label="بستن">×</button>
+      <div class="eyebrow">FORMULA NOTEBOOK</div>
+      <h2 id="rulesTitle">دفترچه قواعد جبر</h2>
+      <p class="modal-intro">قاعده‌های اصلی هر مبحث در این دفترچه جمع شده‌اند. برای رفتن به درس، روی عنوان آن کلیک کن.</p>
+      <div id="rulesContent" class="rules-content"></div>
+    </div>
+  </div>
+
+  <script src="academy-data.js"></script>
+  <script src="academy.js"></script>
+</body>
+</html>
