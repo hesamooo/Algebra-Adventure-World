@@ -1,0 +1,54 @@
+name: Build self-hosted Ara hero
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'hero.character.json'
+      - 'hero-3d.mjs'
+      - 'scripts/check-hero-glb.mjs'
+      - '.github/workflows/build-hero.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-self-hosted-hero
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Ara generator, Three.js and bundler
+        run: |
+          npm init -y
+          npm install --no-save --package-lock=false ara3d@0.28.0 three@0.186.1 esbuild@0.27.2
+      - name: Generate rigged hero GLB with four animations
+        run: |
+          mkdir -p assets/hero
+          npx --no-install ara3d export --params hero.character.json --animations idle,walk,run,jump --detail low --formats glb --out assets/hero
+          test -s assets/hero/Algebra_Hero.glb
+      - name: Bundle Three.js into the game
+        run: |
+          npx --no-install esbuild hero-3d.mjs --bundle --format=esm --platform=browser --target=es2022 --outfile=hero-3d.bundle.mjs
+      - name: Validate the generated model and animations
+        run: node scripts/check-hero-glb.mjs assets/hero/Algebra_Hero.glb
+      - name: Commit self-hosted model and runtime bundle
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/hero/Algebra_Hero.glb hero-3d.bundle.mjs
+          if git diff --cached --quiet; then
+            echo "No generated files changed."
+            exit 0
+          fi
+          git commit -m "Add self-hosted rigged algebra hero"
+          git push
