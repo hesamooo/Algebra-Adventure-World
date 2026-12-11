@@ -83,3 +83,6 @@
  #minimapWrap{width:120px;height:140px}
  #minimap{width:102px;height:102px}
 }
+
+/* Transparent Ara 3D player layer: shares the world camera without intercepting controls. */
+#heroCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}

@@ -215,8 +215,12 @@ function render(){
  drawDynamic();
  if(window.AlgebraWorldScene&&typeof window.AlgebraWorldScene.draw==='function')window.AlgebraWorldScene.draw({box,player,save});
  npcs.forEach(n=>{drawPerson(n.x,n.z,n.color,performance.now()*.002+n.x,false);box(n.x,3.2,n.z,.7,.13,.7,n.color);});
- if(window.AlgebraCharacter&&typeof window.AlgebraCharacter.drawCharacter==='function')window.AlgebraCharacter.drawCharacter({box},player,performance.now()/1000);
- else drawPerson(player.x,player.z,'#da9f4f',player.walk,true);
+ if(!window.AlgebraRealHero || !window.AlgebraRealHero.ready){
+  if(window.AlgebraCharacter&&typeof window.AlgebraCharacter.drawCharacter==='function')window.AlgebraCharacter.drawCharacter({box},player,performance.now()/1000);
+  else drawPerson(player.x,player.z,'#da9f4f',player.walk,true);
+ }else{
+  window.AlgebraRealHero.render({player,viewMatrix:view,projectionMatrix:proj,canvas});
+ }
  drawMiniMap();
 }
 function fa(v){return String(v).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);}
@@ -247,7 +251,7 @@ function beginGame(fresh){
  player.name=save.name;started=true;paused=false;
  $('#loading').classList.add('hidden');$('#startScreen').classList.add('hidden');
  ['hud','minimapWrap','objective','controls'].forEach(id=>$('#'+id).classList.remove('hidden'));
- saveGame();updateHud();showToast('به شهر ماجراجویی خوش آمدی؛ به متخصصان نزدیک شو.');startFrameLoop();
+ saveGame();updateHud();showToast('به شهر ماجراجویی خوش آمدی؛ به متخصصان نزدیک شو.');if(window.AlgebraRealHero&&typeof window.AlgebraRealHero.initialize==='function')window.AlgebraRealHero.initialize();startFrameLoop();
 }
 function openDialog(html){$('#dialogContent').innerHTML=html;$('#dialogShade').classList.remove('hidden');}
 function talk(npc){
@@ -375,6 +379,7 @@ window.addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFrameLoop();else startFrameLoop();});
 
 window.AlgebraGameAPI = {
+ isStarted(){return started;},
  registerNpc(npc){if(npc&&npc.id&&!npcs.some(n=>n.id===npc.id))npcs.push(npc);},
  openDialog,
  pause(){paused=true;stopFrameLoop();},
